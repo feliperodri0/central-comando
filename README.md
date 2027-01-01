@@ -45,7 +45,9 @@ feature/*  ->  develop  ->  main
 - `develop`: integracao. Recebe pull requests das branches de feature.
 - `feature/<nome>`: uma branch por funcionalidade, criada a partir de `develop`. Outros prefixos seguem o mesmo fluxo: `fix/<nome>`, `chore/<nome>`.
 
-Commits seguem o padrao Conventional Commits (`feat:`, `fix:`, `chore:` e assim por diante).
+Commits seguem o padrao Conventional Commits, com a descricao em portugues (`feat: adiciona tela de login`).
+
+Todo pull request e revisado por um agente que nao escreveu o codigo, e recebe merge depois da aprovacao dele e do CI verde. As especificacoes e o fluxo completo estao em `CLAUDE.md`.
 
 ## CI
 
