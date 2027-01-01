@@ -51,4 +51,6 @@ O workflow `.github/workflows/deploy.yml` roda quando um pull request de `develo
 
 O APK atual e assinado com a chave de debug que o template do Expo usa por padrao. Serve para instalar e testar, mas nao para publicar na Play Store. Antes de publicar na loja sera preciso criar um keystore proprio e guarda-lo como secret do repositorio.
 
+O build le `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` dos secrets do repositorio. Localmente, copie `.env.example` para `.env` e preencha os mesmos valores.
+
 O `versionCode` do Android ainda nao e incrementado automaticamente.
