@@ -2,7 +2,7 @@ create extension if not exists pgcrypto with schema extensions;
 
 create table private.secret_theme (
   only_row boolean primary key default true check (only_row),
-  password_hash text not null
+  password_hash text not null check (password_hash ~ '^\$2[abxy]\$')
 );
 
 create table private.unlock_failures (
@@ -48,14 +48,14 @@ begin
     return 'rate_limited';
   end if;
 
-  if password is null or extensions.crypt(password, stored_hash) <> stored_hash then
-    insert into private.unlock_failures (user_id) values (account);
-    return 'wrong_password';
+  -- The failure is recorded before the comparison and the result is never returned:
+  -- a caller able to force a rollback would otherwise test passwords for free.
+  insert into private.unlock_failures (user_id) values (account);
+  if extensions.crypt(password, stored_hash) = stored_hash then
+    delete from private.unlock_failures where user_id = account;
+    insert into public.theme_unlocks (user_id) values (account) on conflict do nothing;
   end if;
-
-  delete from private.unlock_failures where user_id = account;
-  insert into public.theme_unlocks (user_id) values (account) on conflict do nothing;
-  return 'unlocked';
+  return 'checked';
 end;
 $$;
 
