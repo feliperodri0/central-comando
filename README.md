@@ -1,1 +1,56 @@
 # central-comando
+
+Aplicativo mobile em React Native com Expo e TypeScript. O backend e o armazenamento de dados ficam no Supabase.
+
+## Desenvolvimento
+
+Requisitos: Node 22 (veja `.nvmrc`) e npm.
+
+```bash
+npm install
+npm start
+```
+
+Abra o projeto no app Expo Go pelo QR code que o Expo exibe no terminal.
+
+Scripts disponiveis:
+
+| Comando | O que faz |
+| --- | --- |
+| `npm start` | Inicia o servidor de desenvolvimento do Expo |
+| `npm run lint` | Roda o ESLint |
+| `npm run typecheck` | Verifica os tipos com o TypeScript |
+| `npm test` | Roda os testes com Jest |
+
+## Fluxo de branches
+
+```
+feature/*  ->  develop  ->  main
+```
+
+- `main`: codigo que foi para producao. Recebe apenas pull requests vindos de `develop`.
+- `develop`: integracao. Recebe pull requests das branches de feature.
+- `feature/<nome>`: uma branch por funcionalidade, criada a partir de `develop`. Outros prefixos seguem o mesmo fluxo: `fix/<nome>`, `chore/<nome>`.
+
+Commits seguem o padrao Conventional Commits (`feat:`, `fix:`, `chore:` e assim por diante).
+
+## CI
+
+O workflow `.github/workflows/ci.yml` roda em todo pull request para `develop` ou `main` e em todo push para `develop`:
+
+- **Lint**: ESLint com a configuracao do Expo.
+- **Typecheck**: `tsc --noEmit`.
+- **Test**: Jest com `jest-expo`.
+- **Branch policy**: falha se um pull request para `main` nao vier de `develop`.
+
+As branches `main` e `develop` exigem pull request e os quatro checks verdes para receber merge.
+
+## Deploy
+
+O workflow `.github/workflows/deploy.yml` roda quando um pull request de `develop` para `main` e mesclado. Ele gera o projeto Android com `expo prebuild`, compila o APK de release com Gradle e publica o arquivo em um GitHub Release com a tag `v<versao do app.json>-build.<numero da execucao>`.
+
+O APK atual e assinado com a chave de debug que o template do Expo usa por padrao. Serve para instalar e testar, mas nao para publicar na Play Store. Antes de publicar na loja sera preciso criar um keystore proprio e guarda-lo como secret do repositorio.
+
+O build le `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` dos secrets do repositorio. Localmente, copie `.env.example` para `.env` e preencha os mesmos valores.
+
+O `versionCode` do Android ainda nao e incrementado automaticamente.
