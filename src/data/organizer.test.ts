@@ -244,3 +244,35 @@ describe('finanças', () => {
     expect(organizer.item(id)).toMatchObject({ flow: null, amountCents: null });
   });
 });
+
+describe('algo excluído enquanto o formulário estava aberto', () => {
+  function removed() {
+    const context = setup();
+    const { organizer, must } = context;
+    const topicId = must(organizer.saveTopic({ name: 'Casa' }));
+    const pageId = must(organizer.savePage({ topicId, name: 'Mercado', type: 'lista' }));
+    const id = must(organizer.saveItem({ pageId, ...ITEM }));
+    return { ...context, topicId, pageId, id };
+  }
+
+  it('recusa salvar e explica', () => {
+    const { organizer, topicId, pageId, id } = removed();
+    organizer.deleteItem(id);
+    expect(organizer.saveItem({ id, pageId, ...ITEM })).toEqual({ ok: false, message: 'Este item foi excluído.' });
+    organizer.deleteTopic(topicId);
+    expect(organizer.saveItem({ pageId, ...ITEM })).toEqual({ ok: false, message: 'Esta página foi excluída.' });
+    expect(organizer.savePage({ topicId, name: 'Nova', type: 'lista' })).toEqual({
+      ok: false,
+      message: 'Escolha um tópico que ainda existe.',
+    });
+    expect(organizer.saveTopic({ id: topicId, name: 'Lar' })).toEqual({ ok: false, message: 'Este tópico foi excluído.' });
+  });
+
+  it('marcar como feito não muda nada', () => {
+    const { organizer, sync, id } = removed();
+    organizer.deleteItem(id);
+    const before = sync.status();
+    organizer.setDone(id, true);
+    expect(sync.status()).toBe(before);
+  });
+});

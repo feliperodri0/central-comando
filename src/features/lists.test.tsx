@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
 import { act, cleanup, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
@@ -93,6 +94,9 @@ it('navega pelo menu e exclui a página', async () => {
   await openApp();
   await press('Abrir menu');
   await press('Meu dia');
+  await press('Abrir menu');
+  expect(await screen.findByRole('button', { name: 'Meu dia', selected: true })).toBeTruthy();
+  await press('Fechar menu');
   await press('Editar página');
   expect(screen.getByText('O tipo só pode mudar enquanto a página não tem itens.')).toBeTruthy();
   await press('Excluir');
@@ -159,6 +163,30 @@ it('lança uma saída, mostra o saldo do mês e navega entre meses', async () =>
   expect(await screen.findByText('Mercado')).toBeTruthy();
   await press('Editar Mercado');
   expect((await screen.findByLabelText('Valor')).props.value).toBe('45,90');
+});
+
+it('excluir pelo menu o tópico da página aberta volta ao início, sem repeti-lo', async () => {
+  await openApp();
+  await press('Rotina: 0 de 1 tarefas feitas');
+  await press('Abrir menu');
+  await press('Editar tópico Rotina');
+  await press('Excluir');
+  await press('Toque de novo: apaga o tópico e suas páginas');
+  expect(await screen.findByText('Crie um tópico para começar.')).toBeTruthy();
+  expect(router.canGoBack()).toBe(false);
+});
+
+it('dois toques em Salvar criam um item só', async () => {
+  await openApp();
+  await press('Rotina: 0 de 1 tarefas feitas');
+  await press('Adicionar item');
+  await type('Título', 'Ler');
+  const save = await button('Salvar');
+  await act(async () => {
+    save.props.onClick?.({ stopPropagation() {} });
+    save.props.onClick?.({ stopPropagation() {} });
+  });
+  expect(await screen.findAllByRole('button', { name: 'Editar Ler' })).toHaveLength(1);
 });
 
 it('avisa quando o título fica vazio', async () => {

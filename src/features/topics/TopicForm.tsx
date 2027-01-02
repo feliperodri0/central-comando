@@ -6,6 +6,7 @@ import { Button } from '@/ui/Button';
 import { DeleteButton } from '@/ui/DeleteButton';
 import { Field } from '@/ui/Field';
 import { FormScreen } from '@/ui/FormScreen';
+import { useSaveOnce } from '@/ui/useSaveOnce';
 
 export function TopicForm() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -14,11 +15,12 @@ export function TopicForm() {
   const [name, setName] = useState(() => (id ? organizer.topic(id)?.name : '') ?? '');
   const [error, setError] = useState<string>();
 
-  const save = () => {
+  const save = useSaveOnce(() => {
     const result = organizer.saveTopic({ id, name });
     if (result.ok) router.back();
     else setError(result.message);
-  };
+    return result.ok;
+  });
 
   return (
     <FormScreen title={id ? 'Editar tópico' : 'Novo tópico'} error={error}>

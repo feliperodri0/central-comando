@@ -1,4 +1,4 @@
-import { useGlobalSearchParams, useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,7 +13,7 @@ export function MenuScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { organizer } = useOrganizer();
-  const { id: current } = useGlobalSearchParams<{ id?: string }>();
+  const { pagina: current } = useLocalSearchParams<{ pagina?: string }>();
 
   const openPage = (id: string) => router.dismissTo({ pathname: '/pagina/[id]', params: { id } });
   const open = (href: Href) => router.replace(href);
