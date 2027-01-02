@@ -2,6 +2,8 @@ import { Stack } from 'expo-router';
 
 import { OrganizerProvider } from '@/data/OrganizerProvider';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { SecretThemeProvider } from '@/theme/SecretThemeProvider';
+import { useTheme } from '@/theme/ThemeProvider';
 
 export const unstable_settings = { anchor: 'index' };
 
@@ -10,15 +12,27 @@ export default function AppLayout() {
   if (!account) return null;
   return (
     <OrganizerProvider key={account.id} accountId={account.id}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="index" />
-        <Stack.Screen name="menu" options={{ presentation: 'transparentModal', animation: 'fade' }} />
-        <Stack.Screen name="temas" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="conta" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="editar/topico" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="editar/pagina" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="editar/item" options={{ presentation: 'modal' }} />
-      </Stack>
+      <SecretThemeProvider accountId={account.id}>
+        <Screens />
+      </SecretThemeProvider>
     </OrganizerProvider>
+  );
+}
+
+function Screens() {
+  const { colors } = useTheme();
+  return (
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen
+        name="menu"
+        options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
+      />
+      <Stack.Screen name="temas" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="conta" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="editar/topico" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="editar/pagina" options={{ presentation: 'modal' }} />
+      <Stack.Screen name="editar/item" options={{ presentation: 'modal' }} />
+    </Stack>
   );
 }

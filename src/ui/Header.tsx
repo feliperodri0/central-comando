@@ -11,13 +11,14 @@ type Props = { addLabel?: string; onAdd?: () => void; /** The page on screen, hi
 
 export function Header({ addLabel, onAdd, pageId }: Props) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, shape } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <View
       style={[
         styles.header,
         { paddingTop: insets.top + 8, backgroundColor: colors.surface, borderBottomColor: colors.line },
+        shape.header,
       ]}>
       <IconButton icon="menu" label="Abrir menu" onPress={() => router.push({ pathname: '/menu', params: pageId ? { pagina: pageId } : {} })} />
       <AppText weight="medium" numberOfLines={1} style={styles.brand}>
@@ -39,7 +40,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 12,
     paddingBottom: 8,
-    borderBottomWidth: 1,
   },
   brand: { letterSpacing: 6 },
   spacer: { width: 44 },

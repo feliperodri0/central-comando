@@ -42,6 +42,26 @@ export const themes = {
   ),
 };
 
+/** Kept apart from the free themes, which everyone can pick. */
+export const secretTheme: Record<Mode, Colors> = {
+  light: {
+    accent: '#C2302A', hero: '#BFE0F5', background: '#FFF8E7', surface: '#FFFFFF', selected: '#FFE9A8', line: '#E6D9B8',
+    heroSide: '#BFE0F5', text: '#1F1F24', muted: '#565160', onButton: '#FFFFFF', onHero: '#1F1F24', negative: '#B3261E',
+    positive: '#1E7A3C', field: '#1F1F24',
+  },
+  dark: {
+    accent: '#FF8F80', hero: '#1F4468', background: '#141B2D', surface: '#1E2739', selected: '#33405C', line: '#33405C',
+    heroSide: '#1F4468', text: '#F6F0E2', muted: '#B7BFD2', onButton: '#1A1016', onHero: '#F6F0E2', negative: '#FF9AA0',
+    positive: '#7FD89A', field: '#6F7D9C',
+  },
+};
+
+/** Drawn only in the secret theme. */
+export const secretInk = {
+  light: { outline: '#1F1F24', shadow: '#1F1F24', sun: '#F6C945', greeting: '#B02A24' },
+  dark: { outline: '#5A6786', shadow: '#05080F', sun: '#F6C945', greeting: '#FFD866' },
+};
+
 export type ThemeId = keyof typeof themes;
 
 export const fonts = { light: 'Jost_300Light', regular: 'Jost_400Regular', medium: 'Jost_500Medium' } as const;

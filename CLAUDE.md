@@ -16,9 +16,11 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Em andamento:** PR da entrega 6 (`feat/themes`). As entregas 7 e 8 já têm código em branches empilhadas nesta ordem: `feat/secret-theme`, `chore/release-prep`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior.
+- **Em andamento:** PR da entrega 7 (`feat/secret-theme`). A entrega 8 já tem código em `chore/release-prep` e ainda precisa de PR, revisão e merge, depois da 7.
+- **Falta na entrega 7:** depois do merge, cadastrar o hash da senha e enviar as 5 imagens ao bucket do projeto hospedado.
 - **Bibliotecas de animação:** `react-native-reanimated` e `react-native-worklets` ficam nas versões que o Expo indica (`npx expo install --check`). Versões mais novas, trazidas por dependência indireta, quebram a compilação nativa.
-- **Conferido no emulador (Android, Supabase local, código até a entrega 7):** cadastro com código, início, menu, item com data, edição em modo avião e envio ao voltar a rede, notas, finanças, temas, tema secreto e reabertura sem internet. Falta ver posts, recuperação de senha e o APK de release em um celular.
+- **Node 24:** local, CI e deploy usam a versão do `.nvmrc`. No Node 22, desmontar a barra de status do React Native nos testes pode travar o Jest para sempre.
+- **Conferido no emulador (Android, Supabase local, código até a entrega 7):** cadastro com código, recuperação de senha, início, menu, listas, edição em modo avião e envio ao voltar a rede, notas, posts, finanças, temas, tema secreto com as imagens e reabertura sem internet. Falta ver o APK de release em um celular.
 - **Emulador com 2 GB:** o Android pode fechar o app por falta de memória (`LOW_MEMORY` em `dumpsys activity exit-info`). Não é falha do app.
 - **Memória do computador:** rode uma tarefa pesada por vez (compilação, emulador ou testes), com `npx jest --maxWorkers=2`. Tudo junto já derrubou a sessão.
 - **Projeto hospedado:** migrations da entrega 1 e configuração de e-mail com SMTP do Brevo aplicadas. O envio real de um código ainda não foi testado por uma pessoa.
@@ -85,7 +87,7 @@ Lembretes, categorias e dados compartilhados.
 | `src/features/` | Telas e componentes por área |
 | `src/data/` | Consultas e regras de tópicos, páginas e itens |
 | `src/sync/` | SQLite, fila, envio e recebimento, atrás de `write`, `syncNow` e `status` |
-| `src/theme/` | Tokens dos temas |
+| `src/theme/` | Tokens, tema escolhido e tema secreto: desbloqueio e imagens salvas no aparelho |
 | `src/ui/` | Componentes visuais compartilhados |
 | `src/testing/` | Apoio aos testes: servidor de login, servidor de dados e aparelho falsos |
 | `src/lib/supabase.ts` | Cliente Supabase para login, RPC e Storage |
@@ -125,7 +127,7 @@ Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, q
 | 4 | `feat/notes-and-posts` | Notas e posts | Concluída |
 | 5 | `feat/finances` | Lançamentos e visão por mês | Concluída |
 | 6 | `feat/themes` | Temas livres, claro e escuro | Concluída |
-| 7 | `feat/secret-theme` | Desbloqueio, imagens e imagem do tópico | Pendente |
+| 7 | `feat/secret-theme` | Desbloqueio, imagens e imagem do tópico | Concluída |
 | 8 | `chore/release-prep` | Ícone, `versionCode` automático, keystore próprio | Pendente |
 
 ## Fluxo de trabalho

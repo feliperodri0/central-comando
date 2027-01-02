@@ -4,7 +4,7 @@ Aplicativo mobile em React Native com Expo e TypeScript. O backend e o armazenam
 
 ## Desenvolvimento
 
-Requisitos: Node 22 (veja `.nvmrc`) e npm.
+Requisitos: Node 24 (veja `.nvmrc`) e npm.
 
 ```bash
 npm install

@@ -1,4 +1,4 @@
-import { themes, type Colors, type Mode, type ThemeId } from './tokens';
+import { secretTheme, themes, type Colors, type ThemeId } from './tokens';
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5]
@@ -22,10 +22,17 @@ const TEXT_ON: [keyof Colors, (keyof Colors)[]][] = [
   ['onHero', ['hero']],
 ];
 
-const cases = (Object.keys(themes) as ThemeId[]).flatMap((id) => [[id, 'light'] as const, [id, 'dark'] as const]);
+const cases = (Object.keys(themes) as ThemeId[]).flatMap((id) => [
+  [id, 'light', themes[id].light] as const,
+  [id, 'dark', themes[id].dark] as const,
+]);
 
-it.each(cases)('%s no modo %s tem textos legíveis (WCAG AA)', (id, mode: Mode) => {
-  const colors = themes[id][mode];
+const secret = [
+  ['secreto', 'light', secretTheme.light] as const,
+  ['secreto', 'dark', secretTheme.dark] as const,
+];
+
+it.each([...cases, ...secret])('%s no modo %s tem textos legíveis (WCAG AA)', (_id, _mode, colors) => {
   const weak = TEXT_ON.flatMap(([text, surfaces]) =>
     surfaces
       .map((surface) => `${text} em ${surface}: ${contrast(colors[text], colors[surface]).toFixed(2)}`)

@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { withTimeout } from '@/lib/withTimeout';
+
 import { RemoteError, type PulledRow, type Remote, type RemoteRow } from './remote';
 import { COLUMNS, type Table } from './schema';
 
@@ -9,19 +11,6 @@ type Reply = { data: unknown; error: { message: string } | null; status: number 
 const TEMPORARY = [0, 401, 408, 429];
 
 const TIMEOUT_MS = 30_000;
-
-/** React Native sets no time limit, and a dead connection would hold the sync forever. */
-async function withTimeout<T>(task: Promise<T>, limit: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const expired = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new RemoteError('timeout', 'no reply in time')), limit);
-  });
-  try {
-    return await Promise.race([task, expired]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 const columnsOf = (table: Table) =>
   ['id', ...Object.keys(COLUMNS[table]), 'edited_at', 'deleted_at', 'server_updated_at'].join(',');
@@ -46,7 +35,8 @@ export function createSupabaseRemote(
     }
     return (reply.data ?? []) as Row[];
   };
-  const request = <Row>(send: () => PromiseLike<Reply>) => withTimeout(attempt<Row>(send), timeout);
+  const request = <Row>(send: () => PromiseLike<Reply>) =>
+    withTimeout(attempt<Row>(send), timeout, () => Promise.reject(new RemoteError('timeout', 'no reply in time')));
 
   return {
     upsert: (table, rows) =>

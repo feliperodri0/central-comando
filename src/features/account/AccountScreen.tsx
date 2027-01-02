@@ -3,6 +3,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { useOrganizer } from '@/data/OrganizerProvider';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { Problem } from '@/sync/sync';
+import { useSecretTheme } from '@/theme/SecretThemeProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -14,10 +15,12 @@ export function AccountScreen() {
   const { account, signOut } = useAuth();
   const { organizer, sync, status } = useOrganizer();
   const { colors } = useTheme();
+  const { forget } = useSecretTheme();
   const { pending, problems, state } = status;
 
   const leave = async () => {
     sync.clear();
+    await forget().catch(() => undefined);
     await signOut();
   };
 

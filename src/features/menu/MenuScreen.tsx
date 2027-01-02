@@ -7,6 +7,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
+import { TopicImage } from '@/ui/TopicImage';
 
 export function MenuScreen() {
   const router = useRouter();
@@ -33,6 +34,7 @@ export function MenuScreen() {
         {organizer.topics().map((topic) => (
           <View key={topic.id} style={[styles.topic, { borderTopColor: colors.line }]}>
             <View style={styles.row}>
+              <TopicImage imageKey={topic.imageKey} style={styles.image} />
               <AppText weight="medium" style={[styles.topicName, { color: colors.accent }]}>
                 {topic.name.toUpperCase()}
               </AppText>
@@ -89,5 +91,6 @@ const styles = StyleSheet.create({
   title: { letterSpacing: 5 },
   topic: { borderTopWidth: 1, paddingTop: 6 },
   topicName: { flex: 1, fontSize: 13, letterSpacing: 3 },
+  image: { width: 44, height: 44 },
   link: { minHeight: 44, justifyContent: 'center', borderRadius: 22, paddingHorizontal: 14, paddingVertical: 6 },
 });

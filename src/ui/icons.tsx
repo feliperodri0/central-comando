@@ -8,6 +8,8 @@ const PATHS = {
   previous: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   check: 'M6 12.5l4 4L18 8',
+  locked: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3',
+  unlocked: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 7.5-2',
   account: 'M4 20c1-4 4-6 8-6s7 2 8 6',
 } as const;
 

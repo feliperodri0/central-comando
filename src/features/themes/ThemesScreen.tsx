@@ -1,11 +1,14 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useSecretTheme } from '@/theme/SecretThemeProvider';
 import { useTheme, type ModeChoice } from '@/theme/ThemeProvider';
 import { themes, type ThemeId } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { Choice } from '@/ui/Choice';
 import { FormScreen } from '@/ui/FormScreen';
 import { Icon } from '@/ui/icons';
+
+import { SecretSection } from './SecretSection';
 
 const MODES: readonly { value: ModeChoice; label: string }[] = [
   { value: 'system', label: 'Automático' },
@@ -15,6 +18,7 @@ const MODES: readonly { value: ModeChoice; label: string }[] = [
 
 export function ThemesScreen() {
   const { colors, appearance, choose } = useTheme();
+  const { active } = useSecretTheme();
   return (
     <FormScreen title="Temas">
       <Choice label="Modo" value={appearance.mode} onChange={(mode) => choose({ mode })} options={MODES} />
@@ -23,9 +27,10 @@ export function ThemesScreen() {
       </AppText>
       <View style={styles.grid} accessibilityRole="radiogroup" accessibilityLabel="Cores">
         {(Object.keys(themes) as ThemeId[]).map((id) => (
-          <ThemeCard key={id} id={id} checked={appearance.theme === id} onPress={() => choose({ theme: id })} />
+          <ThemeCard key={id} id={id} checked={!active && appearance.theme === id} onPress={() => choose({ theme: id, secret: false })} />
         ))}
       </View>
+      <SecretSection />
     </FormScreen>
   );
 }
