@@ -5,11 +5,11 @@ create table private.secret_theme (
   password_hash text not null check (password_hash ~ '^\$2[abxy]\$')
 );
 
-create table private.unlock_failures (
+create table private.unlock_attempts (
   user_id uuid not null references auth.users (id) on delete cascade,
-  failed_at timestamptz not null default clock_timestamp()
+  attempted_at timestamptz not null default clock_timestamp()
 );
-create index unlock_failures_user_idx on private.unlock_failures (user_id, failed_at);
+create index unlock_attempts_user_idx on private.unlock_attempts (user_id, attempted_at);
 
 create table public.theme_unlocks (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -43,16 +43,15 @@ begin
   -- Serializes attempts so parallel calls cannot exceed the limit.
   perform pg_advisory_xact_lock(hashtextextended(account::text, 0));
 
-  if (select count(*) from private.unlock_failures
-      where user_id = account and failed_at > clock_timestamp() - interval '15 minutes') >= 5 then
+  if (select count(*) from private.unlock_attempts
+      where user_id = account and attempted_at > clock_timestamp() - interval '15 minutes') >= 5 then
     return 'rate_limited';
   end if;
 
-  -- The failure is recorded before the comparison and the result is never returned:
+  -- Right and wrong attempts must look identical within this transaction, counter included:
   -- a caller able to force a rollback would otherwise test passwords for free.
-  insert into private.unlock_failures (user_id) values (account);
+  insert into private.unlock_attempts (user_id) values (account);
   if extensions.crypt(password, stored_hash) = stored_hash then
-    delete from private.unlock_failures where user_id = account;
     insert into public.theme_unlocks (user_id) values (account) on conflict do nothing;
   end if;
   return 'checked';

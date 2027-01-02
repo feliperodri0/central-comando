@@ -1,10 +1,11 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000000000a', 'ana@example.com'),
-  ('00000000-0000-4000-8000-00000000000b', 'bia@example.com');
+  ('00000000-0000-4000-8000-00000000000b', 'bia@example.com'),
+  ('00000000-0000-4000-8000-00000000000c', 'cris@example.com');
 delete from private.secret_theme;
 insert into storage.objects (bucket_id, name) values ('secret-theme', 'teste.jpg');
 
@@ -51,6 +52,11 @@ select is_empty($$select name from storage.objects where bucket_id = 'secret-the
 
 select public.unlock_secret_theme('errada') from generate_series(1, 5);
 select is(public.unlock_secret_theme('senha-de-teste'), 'rate_limited', 'após cinco erros a conta precisa esperar');
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000c","role":"authenticated"}', true);
+select public.unlock_secret_theme(attempt)
+from unnest(array['errada', 'errada', 'senha-de-teste', 'errada', 'errada']) as attempt;
+select is(public.unlock_secret_theme('errada'), 'rate_limited', 'acertar a senha não zera as tentativas');
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000a","role":"authenticated"}', true);
 select lives_ok('select public.lock_secret_theme()', 'a conta tranca o tema de novo');
