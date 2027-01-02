@@ -13,6 +13,7 @@ export default function AppLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="menu" options={{ presentation: 'transparentModal', animation: 'fade' }} />
+        <Stack.Screen name="temas" options={{ presentation: 'modal' }} />
         <Stack.Screen name="conta" options={{ presentation: 'modal' }} />
         <Stack.Screen name="editar/topico" options={{ presentation: 'modal' }} />
         <Stack.Screen name="editar/pagina" options={{ presentation: 'modal' }} />

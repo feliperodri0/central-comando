@@ -1,7 +1,7 @@
 import { Text, type TextProps } from 'react-native';
 
 import { fonts } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { useTheme } from '@/theme/ThemeProvider';
 
 type Props = TextProps & { weight?: keyof typeof fonts };
 

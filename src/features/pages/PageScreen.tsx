@@ -6,11 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOrganizer } from '@/data/OrganizerProvider';
 import { formatMoney } from '@/data/money';
 import type { ItemView, PageType } from '@/data/organizer';
-import { useTheme } from '@/theme/useTheme';
+import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
-import { formatDue, toDateKey } from '@/ui/dates';
+import { formatDue, monthOrCurrent } from '@/ui/dates';
 import { Header } from '@/ui/Header';
 import { IconButton } from '@/ui/IconButton';
 import { SyncNotice } from '@/ui/SyncNotice';
@@ -35,7 +35,7 @@ export function PageScreen() {
   );
   if (!page) return null;
 
-  const month = mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? mes : toDateKey(new Date()).slice(0, 7);
+  const month = monthOrCurrent(mes);
   const totals = page.type === 'financas' ? organizer.month(id, month) : null;
   const items = totals?.entries ?? organizer.items(id);
   const isList = page.type === 'lista';
