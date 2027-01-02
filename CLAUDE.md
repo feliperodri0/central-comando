@@ -107,6 +107,7 @@ Lembretes, categorias e dados compartilhados.
   - O SMTP fica em `remotes.hosted`, para o ambiente local nunca enviar e-mail real. Localmente, os e-mails caem em `http://localhost:54324`.
   - Sem terminal interativo, a aplicação exige `--yes`. Use só depois de conferir a simulação.
 - O identificador Android é `com.centralcomando.app`, confirmado pelo usuário.
+- O backup automático do Android fica desligado (`allowBackup`): os dados já estão na conta do app, e a sessão não deve ir para outro lugar.
 
 ## Segredos
 
