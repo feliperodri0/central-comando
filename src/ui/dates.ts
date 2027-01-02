@@ -38,7 +38,10 @@ export function greeting(date: Date): string {
   return hour >= 12 && hour < 18 ? 'Boa tarde' : 'Boa noite';
 }
 
-/** Months are written as `YYYY-MM`. */
+/** Months are written as `YYYY-MM`. Route parameters may carry anything. */
+export const monthOrCurrent = (month: string | undefined, today: Date = new Date()) =>
+  month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : toDateKey(today).slice(0, 7);
+
 export function shiftMonth(month: string, offset: number): string {
   const [year, number] = month.split('-').map(Number);
   return toDateKey(new Date(year, number - 1 + offset, 1)).slice(0, 7);
