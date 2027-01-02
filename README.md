@@ -79,4 +79,6 @@ O APK e assinado com a chave propria do projeto, guardada nos secrets `ANDROID_K
 
 O build le `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` dos secrets do repositorio. Localmente, copie `.env.example` para `.env` e preencha os mesmos valores.
 
+As builds 1 e 2 usavam a chave de debug. Quem tem uma delas precisa sincronizar, desinstalar e so entao instalar a nova.
+
 O `versionCode` do Android e o numero da execucao do workflow, entao cada APK atualiza o anterior.

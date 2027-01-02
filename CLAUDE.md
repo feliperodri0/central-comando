@@ -16,8 +16,9 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Em andamento:** PR da entrega 8 (`chore/release-prep`). Depois do merge, abrir o PR de `develop` para `main`, que gera a primeira versão completa, e conferir a assinatura e o `versionCode` do APK.
-- **Falta na entrega 7:** depois do merge, cadastrar o hash da senha e enviar as 5 imagens ao bucket do projeto hospedado.
+- **Situação:** as 8 entregas estão em `develop`. A primeira versão completa sai pelo PR de `develop` para `main`; confira a assinatura e o `versionCode` do APK gerado.
+- **Tema secreto no projeto hospedado:** hash da senha e as 5 imagens (`<chave>.jpg`) cadastrados em 02/01/2027.
+- **Falta o usuário testar:** instalação em celular, envio real do código por e-mail e desbloqueio do tema secreto no projeto hospedado.
 - **Bibliotecas de animação:** `react-native-reanimated` e `react-native-worklets` ficam nas versões que o Expo indica (`npx expo install --check`). Versões mais novas, trazidas por dependência indireta, quebram a compilação nativa.
 - **Node 24:** local, CI e deploy usam a versão do `.nvmrc`. No Node 22, desmontar a barra de status do React Native nos testes pode travar o Jest para sempre.
 - **Conferido no emulador (Android, Supabase local, código até a entrega 7):** cadastro com código, recuperação de senha, início, menu, listas, edição em modo avião e envio ao voltar a rede, notas, posts, finanças, temas, tema secreto com as imagens e reabertura sem internet. Falta ver o APK de release em um celular.
@@ -36,6 +37,8 @@ O que um agente sem o histórico da conversa precisa para continuar. Atualize ao
 - Os itens de uma página aparecem por data e horário, com os sem data no fim.
 - O resumo de um tópico com páginas de tipos diferentes segue o protótipo: finanças, depois listas, posts e anotações. O saldo mostrado é o do mês atual.
 - Um lançamento novo começa com a data de hoje, ou com o dia 1 se outro mês estiver aberto.
+- O ícone é um vaso com flores no tom do tema Vinho.
+- Um lançamento pode ter valor zero.
 
 ## Contexto da sessão
 
