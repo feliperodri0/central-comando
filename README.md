@@ -31,6 +31,8 @@ npx supabase db start
 npx supabase test db
 ```
 
+Para testar tambem cadastro e login, use `npx supabase start`. Os e-mails com os codigos aparecem em `http://localhost:54324`.
+
 A senha do tema secreto e as imagens dele nao ficam no repositorio. Elas sao cadastradas direto no projeto Supabase.
 
 Os termos do dominio estao em `GLOSSARY.md` e as decisoes de arquitetura em `docs/adr`.

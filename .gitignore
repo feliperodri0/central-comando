@@ -43,3 +43,8 @@ yarn-error.*
 
 # worktrees de agentes
 .claude/worktrees/
+
+# temporarios de editor (podem conter copia do .env)
+*.swp
+*.swo
+*~

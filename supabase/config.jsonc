@@ -9,7 +9,36 @@
     "email": {
       "enable_confirmations": true,
       "otp_length": 6,
-      "otp_expiry": 3600
+      "otp_expiry": 3600,
+      "template": {
+        "confirmation": {
+          "subject": "Seu código para entrar na Central de Comando",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Seu código para criar uma nova senha",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      }
+    }
+  },
+  // Applies only to the hosted project: the local stack keeps its test mailbox.
+  "remotes": {
+    "hosted": {
+      "project_id": "afwucofxhtfrawxwwufa",
+      "auth": {
+        "email": {
+          "smtp": {
+            "enabled": true,
+            "host": "smtp-relay.brevo.com",
+            "port": 587,
+            "user": "env(BREVO_SMTP_USER)",
+            "pass": "env(BREVO_SMTP_KEY)",
+            "admin_email": "env(BREVO_SENDER_EMAIL)",
+            "sender_name": "Central de Comando"
+          }
+        }
+      }
     }
   }
 }

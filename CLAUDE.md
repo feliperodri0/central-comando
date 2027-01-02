@@ -12,6 +12,29 @@ Leia antes de mexer na área:
 
 Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação de entrega atualiza este arquivo no mesmo PR. O revisor confere isso.
 
+## Estado atual
+
+O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
+
+- **Em andamento:** PR da entrega 2 (`feat/auth`), em revisão. Depois do merge, aplicar a configuração de e-mail no projeto hospedado e começar a entrega 3.
+- **Autonomia:** o usuário pediu trabalho contínuo até a entrega 8. Decisão sem resposta dele: siga a especificação e o protótipo, escolha a opção mais fácil de reverter e registre aqui em "Decisões para o usuário confirmar".
+- **Protótipo de referência:** artifact "Vida da Vitória", prancheta `project/V3.dc.html` (slug `ea6e27de-1423-4e6f-a8e0-58c4ed2ba964`).
+- **Chave de assinatura:** já gerada, com cópia local do usuário fora do repositório. Secrets do GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_ALIAS`. Falta usá-los em `deploy.yml`.
+
+### Decisões para o usuário confirmar
+
+Nenhuma.
+
+## Contexto da sessão
+
+Ao chegar a cerca de 88% do contexto, ou antes disso no fim de uma etapa:
+
+1. Atualize "Estado atual" com a etapa, o que falta, os erros já entendidos e as decisões. Siga o formato da skill `handoff` do mattpocock: aponte para PRs, ADRs e arquivos em vez de repetir o conteúdo, liste as skills da próxima etapa e omita dados sensíveis.
+2. Faça commit na branch atual.
+3. Compacte e retome por este arquivo, `git status` e os PRs abertos.
+
+Compacte entre etapas, nunca no meio de uma correção. A skill `handoff` só pode ser chamada pelo usuário (`/handoff`); o agente segue o formato dela neste arquivo.
+
 ## Especificação
 
 ### Contas
@@ -53,10 +76,13 @@ Lembretes, categorias e dados compartilhados.
 | `src/data/` | Consultas e regras de tópicos, páginas e itens |
 | `src/sync/` | SQLite, fila, envio e recebimento, atrás de `write`, `syncNow` e `status` |
 | `src/theme/` | Tokens dos temas |
+| `src/ui/` | Componentes visuais compartilhados |
+| `src/testing/` | Apoio aos testes, como o servidor de login falso |
 | `src/lib/supabase.ts` | Cliente Supabase para login, RPC e Storage |
 | `supabase/` | Migrations, configuração e testes pgTAP |
 
 - Telas leem e gravam por `src/data/`, que é o único caminho até o SQLite e a sincronização.
+- O app abre com a conta salva no aparelho, sem consultar a rede. `supabase.auth.getSession()` não serve para isso: sem internet e com o acesso vencido, ele demora e devolve vazio.
 - Cada edição grava o dado e a entrada da fila na mesma transação.
 - Excluir é marcar `deleted_at`, também nos filhos.
 - Toda tabela do schema `public` tem RLS por `auth.uid()` e teste pgTAP de isolamento entre contas. O schema `private` não é acessível aos papéis da API.
@@ -64,6 +90,7 @@ Lembretes, categorias e dados compartilhados.
 - Desenvolva e teste no Supabase local. Depois do merge, aplique no hospedado, conferindo a simulação antes. Se algo puder apagar dados, pergunte ao usuário.
   - Migrations: `npx supabase db push --remote --dry-run`, depois `npx supabase db push --remote`. Sem `--remote`, o alvo é o banco local.
   - Configuração, se `supabase/config.jsonc` mudou: `npx supabase config diff`, depois `npx supabase config push`.
+  - O SMTP fica em `remotes.hosted`, para o ambiente local nunca enviar e-mail real. Localmente, os e-mails caem em `http://localhost:54324`.
   - Sem terminal interativo, a aplicação exige `--yes`. Use só depois de conferir a simulação.
 - O identificador Android é `com.centralcomando.app`, confirmado pelo usuário.
 
@@ -80,7 +107,7 @@ Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, q
 | # | Branch | Conteúdo | Situação |
 | --- | --- | --- | --- |
 | 1 | `feat/database-schema` | Migrations, RLS, conteúdo inicial, testes pgTAP | Concluída |
-| 2 | `feat/auth` | Expo Router, cadastro, código, login, recuperação, saída | Pendente |
+| 2 | `feat/auth` | Expo Router, cadastro, código, login, recuperação, saída | Concluída |
 | 3 | `feat/offline-lists` | Sincronização, início, tópicos, páginas e listas | Pendente |
 | 4 | `feat/notes-and-posts` | Notas e posts | Pendente |
 | 5 | `feat/finances` | Lançamentos e visão por mês | Pendente |
