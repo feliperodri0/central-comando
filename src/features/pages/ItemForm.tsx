@@ -9,6 +9,7 @@ import { DateTimeField } from '@/ui/DateTimeField';
 import { DeleteButton } from '@/ui/DeleteButton';
 import { Field } from '@/ui/Field';
 import { FormScreen } from '@/ui/FormScreen';
+import { useSaveOnce } from '@/ui/useSaveOnce';
 
 import { POST_STATUSES } from './postStatuses';
 
@@ -20,7 +21,7 @@ const WORDING: Record<PageType, { create: string; edit: string; detail: string }
 };
 
 export function ItemForm() {
-  const { id, pagina } = useLocalSearchParams<{ id?: string; pagina: string }>();
+  const { id, pagina = '' } = useLocalSearchParams<{ id?: string; pagina?: string }>();
   const router = useRouter();
   const { organizer } = useOrganizer();
   const [initial] = useState(() => (id ? organizer.item(id) : null));
@@ -33,11 +34,12 @@ export function ItemForm() {
   const [dueTime, setDueTime] = useState(initial?.dueTime ?? null);
   const [error, setError] = useState<string>();
 
-  const save = () => {
+  const save = useSaveOnce(() => {
     const result = organizer.saveItem({ id, pageId: pagina, title, detail, dueDate, dueTime, postStatus });
     if (result.ok) router.back();
     else setError(result.message);
-  };
+    return result.ok;
+  });
 
   const changeDate = (date: string | null) => {
     setDueDate(date);

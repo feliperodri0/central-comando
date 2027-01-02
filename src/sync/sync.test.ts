@@ -221,3 +221,40 @@ it('limpar apaga tudo, inclusive o que chegaria de uma sincronização em andame
   expect(db.all('select id from topics')).toEqual([]);
   expect(sync.status()).toEqual({ state: 'idle', pending: 0, problems: [] });
 });
+
+it('repete a rodada quando a rede volta durante uma falha', async () => {
+  const server = createFakeRemote(clock);
+  const { sync } = device({
+    ...server,
+    remote: {
+      ...server.remote,
+      upsert: async (table, rows) => {
+        const reply = server.remote.upsert(table, rows);
+        await reply.catch(() => undefined);
+        server.setOnline(true);
+        sync.syncNow();
+        return reply;
+      },
+    },
+  });
+  sync.write([topic('t1', 'Casa')]);
+  server.setOnline(false);
+  await sync.syncNow();
+  expect(server.row('topics', 't1')?.name).toBe('Casa');
+  expect(sync.status()).toEqual({ state: 'idle', pending: 0, problems: [] });
+});
+
+it('parar descarta a resposta que ainda viria e mantém os dados e a fila', async () => {
+  const server = createFakeRemote(clock);
+  server.edit('pages', { id: 'p9', topic_id: 't9', name: 'De outra conta', edited_at: '2027-01-10T12:00:00Z' });
+  const { db, sync } = device(server);
+  sync.write([topic('t1', 'Casa')]);
+  const running = sync.syncNow();
+  sync.stop();
+  await running;
+  expect(db.all('select name from topics')).toEqual([{ name: 'Casa' }]);
+  expect(db.all('select name from pages')).toEqual([]);
+  expect(sync.status()).toMatchObject({ state: 'idle', pending: 1 });
+  await sync.syncNow();
+  expect(sync.status().pending).toBe(0);
+});
