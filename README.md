@@ -22,17 +22,42 @@ Scripts disponiveis:
 | `npm run typecheck` | Verifica os tipos com o TypeScript |
 | `npm test` | Roda os testes com Jest |
 
+## Banco de dados
+
+As migrations ficam em `supabase/migrations` e os testes em `supabase/tests/database`. Para rodar localmente, com o Docker ativo:
+
+```bash
+npx supabase db start
+npx supabase test db
+```
+
+Para testar tambem cadastro e login, use `npx supabase start`. Os e-mails com os codigos aparecem em `http://localhost:54324`.
+
+Com ele no ar, o teste de sincronizacao contra o servidor real roda assim (a chave aparece em `npx supabase status`):
+
+```bash
+LOCAL_SUPABASE_KEY=<chave publicavel local> npm test -- src/sync
+```
+
+Sem a variavel, esse teste e pulado.
+
+A senha do tema secreto e as imagens dele nao ficam no repositorio. Elas sao cadastradas direto no projeto Supabase.
+
+Os termos do dominio estao em `GLOSSARY.md` e as decisoes de arquitetura em `docs/adr`.
+
 ## Fluxo de branches
 
 ```
-feature/*  ->  develop  ->  main
+feat/*  ->  develop  ->  main
 ```
 
 - `main`: codigo que foi para producao. Recebe apenas pull requests vindos de `develop`.
 - `develop`: integracao. Recebe pull requests das branches de feature.
-- `feature/<nome>`: uma branch por funcionalidade, criada a partir de `develop`. Outros prefixos seguem o mesmo fluxo: `fix/<nome>`, `chore/<nome>`.
+- `feat/<nome>`: uma branch por funcionalidade, criada a partir de `develop`. Outros prefixos seguem o mesmo fluxo: `fix/<nome>`, `chore/<nome>`.
 
-Commits seguem o padrao Conventional Commits (`feat:`, `fix:`, `chore:` e assim por diante).
+Commits seguem o padrao Conventional Commits, com a descricao em portugues (`feat: adiciona tela de login`).
+
+Todo pull request e revisado por um agente que nao escreveu o codigo, e recebe merge depois da aprovacao dele e do CI verde. As especificacoes e o fluxo completo estao em `CLAUDE.md`.
 
 ## CI
 
@@ -41,9 +66,10 @@ O workflow `.github/workflows/ci.yml` roda em todo pull request para `develop` o
 - **Lint**: ESLint com a configuracao do Expo.
 - **Typecheck**: `tsc --noEmit`.
 - **Test**: Jest com `jest-expo`.
+- **Database**: aplica as migrations em um Postgres local e roda os testes pgTAP.
 - **Branch policy**: falha se um pull request para `main` nao vier de `develop`.
 
-As branches `main` e `develop` exigem pull request e os quatro checks verdes para receber merge.
+As branches `main` e `develop` exigem pull request e os cinco checks verdes para receber merge.
 
 ## Deploy
 

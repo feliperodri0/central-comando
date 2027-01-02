@@ -40,3 +40,11 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# worktrees de agentes
+.claude/worktrees/
+
+# temporarios de editor (podem conter copia do .env)
+*.swp
+*.swo
+*~
