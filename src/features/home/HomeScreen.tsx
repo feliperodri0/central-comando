@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useOrganizer } from '@/data/OrganizerProvider';
-import { useTheme } from '@/theme/useTheme';
+import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { Checkbox } from '@/ui/Checkbox';
 import { formatDue } from '@/ui/dates';

@@ -117,7 +117,7 @@ Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, q
 | 3 | `feat/offline-lists` | Sincronização, início, tópicos, páginas e listas | Concluída |
 | 4 | `feat/notes-and-posts` | Notas e posts | Concluída |
 | 5 | `feat/finances` | Lançamentos e visão por mês | Concluída |
-| 6 | `feat/themes` | Temas livres, claro e escuro | Pendente |
+| 6 | `feat/themes` | Temas livres, claro e escuro | Concluída |
 | 7 | `feat/secret-theme` | Desbloqueio, imagens e imagem do tópico | Pendente |
 | 8 | `chore/release-prep` | Ícone, `versionCode` automático, keystore próprio | Pendente |
 

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { formatMoney } from '@/data/money';
 import type { Month } from '@/data/organizer';
-import { useTheme } from '@/theme/useTheme';
+import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { formatMonth, shiftMonth } from '@/ui/dates';
 import { IconButton } from '@/ui/IconButton';

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOrganizer } from '@/data/OrganizerProvider';
 import { formatMoney } from '@/data/money';
 import type { ItemView, PageType } from '@/data/organizer';
-import { useTheme } from '@/theme/useTheme';
+import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useOrganizer } from '@/data/OrganizerProvider';
-import { useTheme } from '@/theme/useTheme';
+import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { IconButton } from '@/ui/IconButton';
@@ -55,6 +55,7 @@ export function MenuScreen() {
           </View>
         ))}
         <Button label="Novo tópico" onPress={() => open('/editar/topico')} />
+        <Button label="Temas" kind="link" onPress={() => open('/temas')} />
         <Button label="Conta" kind="link" onPress={() => open('/conta')} />
       </ScrollView>
       <Pressable accessibilityLabel="Fechar menu tocando fora" style={styles.outside} onPress={() => router.back()} />
