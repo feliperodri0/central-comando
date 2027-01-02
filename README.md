@@ -75,8 +75,8 @@ As branches `main` e `develop` exigem pull request e os cinco checks verdes para
 
 O workflow `.github/workflows/deploy.yml` roda quando um pull request de `develop` para `main` e mesclado. Ele gera o projeto Android com `expo prebuild`, compila o APK de release com Gradle e publica o arquivo em um GitHub Release com a tag `v<versao do app.json>-build.<numero da execucao>`.
 
-O APK atual e assinado com a chave de debug que o template do Expo usa por padrao. Serve para instalar e testar, mas nao para publicar na Play Store. Antes de publicar na loja sera preciso criar um keystore proprio e guarda-lo como secret do repositorio.
+O APK e assinado com a chave propria do projeto, guardada nos secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_ALIAS`. O workflow falha se o APK sair com a chave de debug. Sem essa mesma chave nao da para atualizar um app ja instalado, entao mantenha uma copia dela fora do computador.
 
 O build le `EXPO_PUBLIC_SUPABASE_URL` e `EXPO_PUBLIC_SUPABASE_ANON_KEY` dos secrets do repositorio. Localmente, copie `.env.example` para `.env` e preencha os mesmos valores.
 
-O `versionCode` do Android ainda nao e incrementado automaticamente.
+O `versionCode` do Android e o numero da execucao do workflow, entao cada APK atualiza o anterior.
