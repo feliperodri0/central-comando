@@ -38,14 +38,16 @@ Os termos do dominio estao em `GLOSSARY.md` e as decisoes de arquitetura em `doc
 ## Fluxo de branches
 
 ```
-feature/*  ->  develop  ->  main
+feat/*  ->  develop  ->  main
 ```
 
 - `main`: codigo que foi para producao. Recebe apenas pull requests vindos de `develop`.
 - `develop`: integracao. Recebe pull requests das branches de feature.
-- `feature/<nome>`: uma branch por funcionalidade, criada a partir de `develop`. Outros prefixos seguem o mesmo fluxo: `fix/<nome>`, `chore/<nome>`.
+- `feat/<nome>`: uma branch por funcionalidade, criada a partir de `develop`. Outros prefixos seguem o mesmo fluxo: `fix/<nome>`, `chore/<nome>`.
 
-Commits seguem o padrao Conventional Commits (`feat:`, `fix:`, `chore:` e assim por diante).
+Commits seguem o padrao Conventional Commits, com a descricao em portugues (`feat: adiciona tela de login`).
+
+Todo pull request e revisado por um agente que nao escreveu o codigo, e recebe merge depois da aprovacao dele e do CI verde. As especificacoes e o fluxo completo estao em `CLAUDE.md`.
 
 ## CI
 
