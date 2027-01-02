@@ -22,14 +22,15 @@ export function savedImages(accountId: string): SecretImages {
   return images;
 }
 
-/** Saves the images this device does not have yet. What fails is left for the next try. */
-export async function downloadImages(accountId: string): Promise<SecretImages> {
+/** Saves the images this device does not have yet. What fails is left for the next try, and nothing is saved after an abort. */
+export async function downloadImages(accountId: string, signal: AbortSignal): Promise<SecretImages> {
   const saved = savedImages(accountId);
   const missing = IMAGE_KEYS.filter((key) => !saved[key]);
   if (missing.length === 0) return saved;
   const { data } = await supabase.storage
     .from(BUCKET)
     .createSignedUrls(missing.map((key) => `${key}.jpg`), LINK_SECONDS);
+  if (signal.aborted) return {};
   const folder = folderOf(accountId);
   folder.create({ intermediates: true, idempotent: true });
   await Promise.allSettled(
@@ -39,8 +40,9 @@ export async function downloadImages(accountId: string): Promise<SecretImages> {
       // A download cut in half must never look like a finished image.
       const partial = new File(folder, `${key}.part`);
       if (partial.exists) partial.delete();
-      await File.downloadFileAsync(url, partial);
-      partial.move(new File(folder, `${key}.jpg`));
+      await File.downloadFileAsync(url, partial, { signal });
+      if (signal.aborted) return;
+      partial.moveSync(new File(folder, `${key}.jpg`));
     }),
   );
   return savedImages(accountId);

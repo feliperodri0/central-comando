@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { cleanup, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, cleanup, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { SESSION_KEY } from '@/lib/supabase';
 import { createFakeAuthServer, SECRET_TEST_PASSWORD } from '@/testing/fakeAuthServer';
@@ -131,4 +131,47 @@ it('no tema secreto, a pessoa escolhe a imagem do tópico', async () => {
     ).toBe(true),
   );
   expect(screen.getAllByTestId('image-estudos', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+});
+
+it('com a rede lenta, abre os parabéns sem esperar todas as imagens, que aparecem depois', async () => {
+  let arrive = () => {};
+  fakeDevice.imagesArrive = new Promise((resolve) => (arrive = resolve));
+  await openApp();
+  await openThemes();
+  await press('Tema secreto');
+  await fireEvent.changeText(await screen.findByLabelText('Digite a senha para abrir'), SECRET_TEST_PASSWORD);
+  const submitted = press('Desbloquear');
+  while (!server.isUnlocked()) await jest.advanceTimersByTimeAsync(10);
+  await act(() => jest.advanceTimersByTimeAsync(4_100));
+  await submitted;
+  expect(await screen.findByText('Parabéns!')).toBeTruthy();
+  await press('Ver o tema');
+  await press('Fechar');
+  expect(screen.queryAllByTestId('image-rotina', { includeHiddenElements: true })).toHaveLength(0);
+  arrive();
+  expect((await screen.findAllByTestId('image-rotina', { includeHiddenElements: true })).length).toBeGreaterThan(0);
+});
+
+it('trancar durante o download não traz as imagens de volta', async () => {
+  let arrive = () => {};
+  fakeDevice.imagesArrive = new Promise((resolve) => (arrive = resolve));
+  server.setUnlocked(true);
+  await openApp();
+  await openThemes();
+  await press('Trancar o tema secreto de novo');
+  await screen.findByText('Trancado. Toque e digite a senha.');
+  arrive();
+  await waitFor(() => expect(fakeDevice.images).toEqual({}));
+});
+
+it('sai da conta mesmo se não conseguir apagar as imagens', async () => {
+  await openApp();
+  await unlock();
+  await press('Ver o tema');
+  await press('Fechar');
+  fakeDevice.imagesCanBeDeleted = false;
+  await press('Abrir menu');
+  await press('Conta');
+  await press('Sair');
+  expect(await screen.findByRole('button', { name: 'Entrar' })).toBeTruthy();
 });

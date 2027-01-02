@@ -14,6 +14,9 @@ export const fakeDevice = {
   /** Secret theme images saved on the phone. */
   images: {} as Record<string, string>,
   imagesAvailable: true,
+  /** Keeps the image download waiting until it resolves. */
+  imagesArrive: Promise.resolve(),
+  imagesCanBeDeleted: true,
   networkListeners: new Set<(state: { isConnected: boolean }) => void>(),
   setOnline(online: boolean) {
     this.server.setOnline(online);
@@ -32,5 +35,7 @@ export function resetFakeDevice() {
   fakeDevice.networkListeners.clear();
   fakeDevice.images = {};
   fakeDevice.imagesAvailable = true;
+  fakeDevice.imagesArrive = Promise.resolve();
+  fakeDevice.imagesCanBeDeleted = true;
   fakeDevice.server = createFakeRemote();
 }

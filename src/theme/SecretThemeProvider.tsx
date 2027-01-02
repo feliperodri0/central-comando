@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+
+import { withTimeout } from '@/lib/withTimeout';
 
 import { deleteImages, downloadImages, savedImages, type SecretImages } from './secretImages';
 import * as server from './secretUnlock';
@@ -18,6 +20,8 @@ type SecretTheme = {
 };
 
 const Context = createContext<SecretTheme | null>(null);
+/** How long the congratulations wait for the images. Slower ones show up when they arrive. */
+const IMAGES_WAIT_MS = 4_000;
 const keyOf = (accountId: string) => `secret-theme-${accountId}`;
 
 /** The unlock belongs to the account, so it is checked again on each start and kept for use without internet. */
@@ -25,14 +29,17 @@ export function SecretThemeProvider({ accountId, children }: { accountId: string
   const { appearance, choose } = useTheme();
   const [unlocked, setUnlocked] = useState<boolean>();
   const [images, setImages] = useState<SecretImages>({});
+  const download = useRef<AbortController>(undefined);
+
+  const fetchImages = useCallback(async () => {
+    download.current?.abort();
+    const { signal } = (download.current = new AbortController());
+    const found = await downloadImages(accountId, signal).catch(() => savedImages(accountId));
+    if (!signal.aborted) setImages(found);
+  }, [accountId]);
 
   useEffect(() => {
     let mounted = true;
-    const fetchImages = () =>
-      downloadImages(accountId)
-        .then((found) => mounted && setImages(found))
-        .catch(() => undefined);
-
     (async () => {
       const saved = (await AsyncStorage.getItem(keyOf(accountId)).catch(() => null)) !== null;
       if (!mounted) return;
@@ -55,12 +62,14 @@ export function SecretThemeProvider({ accountId, children }: { accountId: string
     })();
     return () => {
       mounted = false;
+      download.current?.abort();
     };
-  }, [accountId]);
+  }, [accountId, fetchImages]);
 
   if (unlocked === undefined) return null;
 
   const forget = async () => {
+    download.current?.abort();
     await AsyncStorage.removeItem(keyOf(accountId));
     deleteImages(accountId);
     setUnlocked(false);
@@ -71,9 +80,9 @@ export function SecretThemeProvider({ accountId, children }: { accountId: string
     const result = await server.unlock(password);
     if (result !== 'unlocked') return result;
     await AsyncStorage.setItem(keyOf(accountId), 'unlocked');
-    setImages(await downloadImages(accountId).catch(() => savedImages(accountId)));
     setUnlocked(true);
     choose({ secret: true });
+    await withTimeout(fetchImages(), IMAGES_WAIT_MS, () => undefined);
     return result;
   };
 

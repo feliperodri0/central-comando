@@ -20,7 +20,7 @@ export function AccountScreen() {
 
   const leave = async () => {
     sync.clear();
-    await forget();
+    await forget().catch(() => undefined);
     await signOut();
   };
 
