@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
-import { useColorScheme, type ViewStyle } from 'react-native';
+import { Appearance as NativeAppearance, useColorScheme, type ViewStyle } from 'react-native';
 
 import { secretInk, secretTheme, themes, type Colors, type Mode, type ThemeId } from './tokens';
 
@@ -69,6 +69,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     readSaved().then(setAppearance);
   }, []);
+
+  const chosenMode = appearance?.mode;
+  useEffect(() => {
+    if (chosenMode) NativeAppearance.setColorScheme(chosenMode === 'system' ? 'auto' : chosenMode);
+  }, [chosenMode]);
 
   if (!appearance) return null;
 

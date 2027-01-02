@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
   secret: { overflow: 'hidden', paddingVertical: 28, paddingHorizontal: 24, gap: 12 },
   sun: { position: 'absolute', right: -34, top: -34, width: 150, height: 150, borderRadius: 75 },
   hero: { minHeight: 260, overflow: 'hidden' },
-  panel: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '82%', borderTopRightRadius: 260 },
+  panel: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '82%', borderTopRightRadius: 200 },
   plant: { position: 'absolute', right: 0, bottom: 0 },
   text: { paddingVertical: 28, paddingLeft: 24, paddingRight: 150, gap: 14 },
   date: { fontSize: 12, letterSpacing: 3 },

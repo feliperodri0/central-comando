@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { cleanup, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import { StyleSheet } from 'react-native';
+import { Appearance, StyleSheet } from 'react-native';
 
 import { SESSION_KEY } from '@/lib/supabase';
 import { createFakeAuthServer } from '@/testing/fakeAuthServer';
@@ -56,4 +56,16 @@ it('ignora uma escolha salva que não existe mais', async () => {
   await AsyncStorage.setItem('appearance', JSON.stringify({ theme: 'antigo', mode: 'outro' }));
   await openApp();
   expect(await titleColor()).toBe(themes.vinho.light.muted);
+});
+
+it('leva o modo escolhido às janelas do Android, como o calendário', async () => {
+  const native = jest.spyOn(Appearance, 'setColorScheme');
+  await openApp();
+  await press('Abrir menu');
+  await press('Temas');
+  await choose('Escuro');
+  expect(native).toHaveBeenLastCalledWith('dark');
+  await choose('Automático');
+  expect(native).toHaveBeenLastCalledWith('auto');
+  native.mockRestore();
 });
