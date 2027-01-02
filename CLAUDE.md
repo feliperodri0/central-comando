@@ -16,7 +16,7 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Em andamento:** correção da compilação Android (`fix/android-build`). Depois do merge, abrir o PR de `develop` para `main` com as entregas 3 a 5. As entregas 6 a 8 já têm código em branches empilhadas nesta ordem: `feat/themes`, `feat/secret-theme`, `chore/release-prep`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior.
+- **Em andamento:** PR da entrega 6 (`feat/themes`). As entregas 7 e 8 já têm código em branches empilhadas nesta ordem: `feat/secret-theme`, `chore/release-prep`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior.
 - **Bibliotecas de animação:** `react-native-reanimated` e `react-native-worklets` ficam nas versões que o Expo indica (`npx expo install --check`). Versões mais novas, trazidas por dependência indireta, quebram a compilação nativa.
 - **Conferido no emulador (Android, Supabase local, código até a entrega 7):** cadastro com código, início, menu, item com data, edição em modo avião e envio ao voltar a rede, notas, finanças, temas, tema secreto e reabertura sem internet. Falta ver posts, recuperação de senha e o APK de release em um celular.
 - **Emulador com 2 GB:** o Android pode fechar o app por falta de memória (`LOW_MEMORY` em `dumpsys activity exit-info`). Não é falha do app.
