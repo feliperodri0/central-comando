@@ -1,11 +1,11 @@
 import { RemoteError, type PulledRow, type Remote, type RemoteRow } from '@/sync/remote';
 import { COLUMNS, type Table } from '@/sync/schema';
 
-const PARENT = { topics: null, pages: ['topics', 'topic_id'], items: ['pages', 'page_id'] } as const;
+const PARENT = { profiles: null, topics: null, pages: ['topics', 'topic_id'], items: ['pages', 'page_id'] } as const;
 
 /** Follows the rules of the real tables: latest edit wins, parents must exist, names cannot be blank. */
 export function createFakeRemote(now: () => number = Date.now) {
-  const tables: Record<Table, Map<string, PulledRow>> = { topics: new Map(), pages: new Map(), items: new Map() };
+  const tables: Record<Table, Map<string, PulledRow>> = { topics: new Map(), pages: new Map(), items: new Map(), profiles: new Map() };
   const requests: { kind: string; table: Table; ids: string[] }[] = [];
   let online = true;
   let loseNextReply = false;
@@ -17,6 +17,10 @@ export function createFakeRemote(now: () => number = Date.now) {
     requests.push({ kind, table, ids });
   };
   const check = (table: Table, row: RemoteRow) => {
+    if (table === 'profiles') {
+      if (String(row.name).length > 30) throw new RemoteError('rejected', 'check constraint');
+      return;
+    }
     const label = table === 'items' ? row.title : row.name;
     if (!String(label ?? '').trim()) throw new RemoteError('rejected', 'check constraint');
     const parent = PARENT[table];

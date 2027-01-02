@@ -25,11 +25,13 @@ export type Item = {
   flow: 'entrada' | 'saida' | null;
   post_status: 'ideia' | 'rascunho' | 'publicado' | null;
 };
-export type Tables = { topics: Topic; pages: Page; items: Item };
+/** One per account, with the same id. The name is blank until the person gives one. */
+export type Profile = { id: string; name: string };
+export type Tables = { topics: Topic; pages: Page; items: Item; profiles: Profile };
 export type Table = keyof Tables;
 
 /** Parents come first: the server rejects a row whose parent it does not have yet. */
-export const TABLES: readonly Table[] = ['topics', 'pages', 'items'];
+export const TABLES: readonly Table[] = ['topics', 'pages', 'items', 'profiles'];
 
 /** Columns the person edits, with the value a new row gets when none is given. */
 export const COLUMNS: { [T in Table]: Record<Exclude<keyof Tables[T], 'id'>, Value> } = {
@@ -46,6 +48,7 @@ export const COLUMNS: { [T in Table]: Record<Exclude<keyof Tables[T], 'id'>, Val
     flow: null,
     post_status: null,
   },
+  profiles: { name: '' },
 };
 
 export const SCHEMA = `
@@ -64,6 +67,9 @@ export const SCHEMA = `
     edited_at text not null, deleted_at text
   );
   create index if not exists items_page on items (page_id);
+  create table if not exists profiles (
+    id text primary key, name text not null, edited_at text not null, deleted_at text
+  );
   create table if not exists outbox (
     table_name text not null, row_id text not null, error text,
     primary key (table_name, row_id)
