@@ -12,6 +12,29 @@ Leia antes de mexer na área:
 
 Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação de entrega atualiza este arquivo no mesmo PR. O revisor confere isso.
 
+## Estado atual
+
+O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
+
+- **Em andamento:** PR da entrega 2 (`feat/auth`), em revisão. Depois do merge, aplicar a configuração de e-mail no projeto hospedado e começar a entrega 3.
+- **Autonomia:** o usuário pediu trabalho contínuo até a entrega 8. Decisão sem resposta dele: siga a especificação e o protótipo, escolha a opção mais fácil de reverter e registre aqui em "Decisões para o usuário confirmar".
+- **Protótipo de referência:** artifact "Vida da Vitória", prancheta `project/V3.dc.html` (slug `ea6e27de-1423-4e6f-a8e0-58c4ed2ba964`).
+- **Chave de assinatura:** já gerada, com cópia local do usuário fora do repositório. Secrets do GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_ALIAS`. Falta usá-los em `deploy.yml`.
+
+### Decisões para o usuário confirmar
+
+Nenhuma.
+
+## Contexto da sessão
+
+Ao chegar a cerca de 88% do contexto, ou antes disso no fim de uma etapa:
+
+1. Atualize "Estado atual" com a etapa, o que falta, os erros já entendidos e as decisões. Siga o formato da skill `handoff` do mattpocock: aponte para PRs, ADRs e arquivos em vez de repetir o conteúdo, liste as skills da próxima etapa e omita dados sensíveis.
+2. Faça commit na branch atual.
+3. Compacte e retome por este arquivo, `git status` e os PRs abertos.
+
+Compacte entre etapas, nunca no meio de uma correção. A skill `handoff` só pode ser chamada pelo usuário (`/handoff`); o agente segue o formato dela neste arquivo.
+
 ## Especificação
 
 ### Contas
