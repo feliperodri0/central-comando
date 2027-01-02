@@ -6,7 +6,7 @@ import { parseMoney, toMoneyInput } from '@/data/money';
 import type { Flow, PageType } from '@/data/organizer';
 import { Button } from '@/ui/Button';
 import { Choice } from '@/ui/Choice';
-import { toDateKey } from '@/ui/dates';
+import { monthOrCurrent, toDateKey } from '@/ui/dates';
 import { DateTimeField } from '@/ui/DateTimeField';
 import { DeleteButton } from '@/ui/DeleteButton';
 import { Field } from '@/ui/Field';
@@ -28,9 +28,10 @@ const FLOWS: readonly { value: Flow; label: string }[] = [
 ];
 
 /** A new entry belongs to the month on screen: today when that is the current one, otherwise its first day. */
-function firstDate(month: string | undefined) {
+function firstDate(parameter: string | undefined) {
+  const month = monthOrCurrent(parameter);
   const today = toDateKey(new Date());
-  return !month || today.startsWith(month) ? today : `${month}-01`;
+  return today.startsWith(month) ? today : `${month}-01`;
 }
 
 export function ItemForm() {
