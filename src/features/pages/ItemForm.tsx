@@ -11,6 +11,7 @@ import { DateTimeField } from '@/ui/DateTimeField';
 import { DeleteButton } from '@/ui/DeleteButton';
 import { Field } from '@/ui/Field';
 import { FormScreen } from '@/ui/FormScreen';
+import { useSaveOnce } from '@/ui/useSaveOnce';
 
 import { POST_STATUSES } from './postStatuses';
 
@@ -33,7 +34,7 @@ function firstDate(month: string | undefined) {
 }
 
 export function ItemForm() {
-  const { id, pagina, mes } = useLocalSearchParams<{ id?: string; pagina: string; mes?: string }>();
+  const { id, pagina = '', mes } = useLocalSearchParams<{ id?: string; pagina?: string; mes?: string }>();
   const router = useRouter();
   const { organizer } = useOrganizer();
   const [initial] = useState(() => (id ? organizer.item(id) : null));
@@ -49,13 +50,14 @@ export function ItemForm() {
   const [dueTime, setDueTime] = useState(initial?.dueTime ?? null);
   const [error, setError] = useState<string>();
 
-  const save = () => {
+  const save = useSaveOnce(() => {
     const values = { title, detail, dueDate, dueTime, postStatus, amountCents: parseMoney(amount), flow };
     const result = organizer.saveItem({ id, pageId: pagina, ...values });
-    if (!result.ok) return setError(result.message);
-    if (!isFinance || !dueDate) return router.back();
-    router.dismissTo({ pathname: '/pagina/[id]', params: { id: pagina, mes: dueDate.slice(0, 7) } });
-  };
+    if (!result.ok) setError(result.message);
+    else if (!isFinance || !dueDate) router.back();
+    else router.dismissTo({ pathname: '/pagina/[id]', params: { id: pagina, mes: dueDate.slice(0, 7) } });
+    return result.ok;
+  });
 
   const changeDate = (date: string | null) => {
     setDueDate(date);

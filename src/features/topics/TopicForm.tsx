@@ -7,6 +7,7 @@ import { Button } from '@/ui/Button';
 import { DeleteButton } from '@/ui/DeleteButton';
 import { Field } from '@/ui/Field';
 import { FormScreen } from '@/ui/FormScreen';
+import { useSaveOnce } from '@/ui/useSaveOnce';
 
 import { ImageChoice } from './ImageChoice';
 
@@ -19,11 +20,12 @@ export function TopicForm() {
   const { active } = useSecretTheme();
   const [error, setError] = useState<string>();
 
-  const save = () => {
+  const save = useSaveOnce(() => {
     const result = organizer.saveTopic({ id, name, ...(active && { imageKey }) });
     if (result.ok) router.back();
     else setError(result.message);
-  };
+    return result.ok;
+  });
 
   return (
     <FormScreen title={id ? 'Editar tópico' : 'Novo tópico'} error={error}>

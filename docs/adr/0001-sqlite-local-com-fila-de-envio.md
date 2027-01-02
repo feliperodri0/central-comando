@@ -11,6 +11,7 @@ A pessoa precisa ler e editar sem internet. O aplicativo grava primeiro em SQLit
 
 - Em edições simultâneas, uma delas se perde por inteiro, sem mesclar campos.
 - A ordem depende do relógio do celular. O servidor limita horários no futuro ao seu próprio relógio, para que um aparelho adiantado não vença para sempre.
+- A última edição vale por linha. Se um aparelho exclui uma página e outro, sem saber, a renomeia depois, a página volta sem os itens excluídos.
 - Exclusões são marcadas em `deleted_at`, porque uma linha apagada não teria como chegar aos outros aparelhos.
 - Com o relógio adiantado, reenviar a mesma edição recebe um horário novo e pode vencer uma edição posterior de outro aparelho.
 - O servidor ignora uma edição antiga sem devolver erro. O aplicativo precisa reconhecer a resposta vazia e baixar a linha de novo.

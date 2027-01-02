@@ -124,6 +124,8 @@ export function createOrganizer({ db, sync, newId, today }: Options) {
       }));
   };
 
+  const topic = (id: string): TopicView | null => topics().find((candidate) => candidate.id === id) ?? null;
+
   const count = (topicId: string, type: PageType, condition = '1 = 1') =>
     db.all<{ total: number; matching: number }>(
       `select count(*) as total, coalesce(sum(${condition}), 0) as matching
@@ -165,7 +167,7 @@ export function createOrganizer({ db, sync, newId, today }: Options) {
   return {
     topics,
     page,
-    topic: (id: string): TopicView | null => topics().find((topic) => topic.id === id) ?? null,
+    topic,
     items: (pageId: string): ItemView[] => itemRows('i.page_id = ?', [pageId]).map(withoutPageName),
     item,
     /** One month of a finance page. `month` is `YYYY-MM`. */
@@ -188,6 +190,7 @@ export function createOrganizer({ db, sync, newId, today }: Options) {
       const label = name.trim();
       const problem = checkLabel(label, NAME_LIMIT);
       if (problem) return refuse(problem);
+      if (id && !topic(id)) return refuse('Este tópico foi excluído.');
       const saved = id ?? newId();
       const position = id ? {} : { position: nextPosition('topics') };
       const image = imageKey === undefined ? {} : { image_key: imageKey };
@@ -199,6 +202,8 @@ export function createOrganizer({ db, sync, newId, today }: Options) {
       const label = name.trim();
       const problem = checkLabel(label, NAME_LIMIT);
       if (problem) return refuse(problem);
+      if (!topic(topicId)) return refuse('Escolha um tópico que ainda existe.');
+      if (id && !page(id)) return refuse('Esta página foi excluída.');
       if (id && page(id)?.type !== type && itemIds(id).length > 0) {
         return refuse('O tipo só pode mudar enquanto a página não tem itens.');
       }
@@ -209,6 +214,8 @@ export function createOrganizer({ db, sync, newId, today }: Options) {
     },
 
     saveItem: ({ id, pageId, title, detail, dueDate, dueTime, postStatus, amountCents, flow }: ItemInput): Saved => {
+      if (!page(pageId)) return refuse('Esta página foi excluída.');
+      if (id && !item(id)) return refuse('Este item foi excluído.');
       const label = title.trim();
       const problem = checkLabel(label, TITLE_LIMIT);
       if (problem) return refuse(problem);
@@ -233,11 +240,18 @@ export function createOrganizer({ db, sync, newId, today }: Options) {
       return { ok: true, id: saved };
     },
 
-    setDone: (id: string, done: boolean) => sync.write([{ table: 'items', id, values: { done } }]),
+    setDone: (id: string, done: boolean) => {
+      if (item(id)) sync.write([{ table: 'items', id, values: { done } }]);
+    },
 
-    deleteItem: (id: string) => sync.write([{ table: 'items', id, deleted: true }]),
-    deletePage: (id: string) => sync.write(pageDeletion(id)),
+    deleteItem: (id: string) => {
+      if (item(id)) sync.write([{ table: 'items', id, deleted: true }]);
+    },
+    deletePage: (id: string) => {
+      if (page(id)) sync.write(pageDeletion(id));
+    },
     deleteTopic: (id: string) => {
+      if (!topic(id)) return;
       const pages = db.all<{ id: string }>('select id from pages where topic_id = ? and deleted_at is null', [id]);
       sync.write([...pages.flatMap((child) => pageDeletion(child.id)), { table: 'topics', id, deleted: true }]);
     },

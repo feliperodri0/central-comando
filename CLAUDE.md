@@ -16,7 +16,7 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Em andamento:** PR #8 (entrega 3) em revisão. As entregas 4 a 7 já têm código, em branches empilhadas nesta ordem: `feat/notes-and-posts`, `feat/finances`, `feat/themes`, `feat/secret-theme`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior.
+- **Em andamento:** PR da entrega 4 (`feat/notes-and-posts`), em revisão. As entregas 5 a 7 já têm código em branches empilhadas nesta ordem: `feat/finances`, `feat/themes`, `feat/secret-theme`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior. O PR de `develop` para `main` da entrega 3 ainda não foi aberto.
 - **Falta na entrega 7:** cadastrar o hash da senha e enviar as 5 imagens ao bucket do projeto hospedado, e conferir o download das imagens no Android.
 - **Falta conferir no Android:** nenhuma tela foi vista em emulador ou celular ainda.
 - **Memória do computador:** rode uma tarefa pesada por vez (compilação, emulador ou testes), com `npx jest --maxWorkers=2`. Tudo junto já derrubou a sessão.
@@ -92,6 +92,7 @@ Lembretes, categorias e dados compartilhados.
 - O app abre com a conta salva no aparelho, sem consultar a rede. `supabase.auth.getSession()` não serve para isso: sem internet e com o acesso vencido, ele demora e devolve vazio.
 - Toda gravação local passa por `write` de `src/sync`. Dados novos vindos da tela usam `useOrganizer()`, que também atualiza a tela quando algo muda.
 - O acesso ao SQLite é pela interface `Database`, para os testes usarem o SQLite do Node.
+- Cada conversa com o servidor de dados tem limite de 30 segundos, porque o React Native não impõe nenhum e uma conexão morta travaria a sincronização.
 - Cada edição grava o dado e a entrada da fila na mesma transação.
 - Excluir é marcar `deleted_at`, também nos filhos.
 - Toda tabela do schema `public` tem RLS por `auth.uid()` e teste pgTAP de isolamento entre contas. O schema `private` não é acessível aos papéis da API.

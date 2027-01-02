@@ -7,9 +7,9 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from './AppText';
 import { IconButton } from './IconButton';
 
-type Props = { addLabel?: string; onAdd?: () => void };
+type Props = { addLabel?: string; onAdd?: () => void; /** The page on screen, highlighted in the menu. */ pageId?: string };
 
-export function Header({ addLabel, onAdd }: Props) {
+export function Header({ addLabel, onAdd, pageId }: Props) {
   const router = useRouter();
   const { colors, shape } = useTheme();
   const insets = useSafeAreaInsets();
@@ -20,7 +20,7 @@ export function Header({ addLabel, onAdd }: Props) {
         { paddingTop: insets.top + 8, backgroundColor: colors.surface, borderBottomColor: colors.line },
         shape.header,
       ]}>
-      <IconButton icon="menu" label="Abrir menu" onPress={() => router.push('/menu')} />
+      <IconButton icon="menu" label="Abrir menu" onPress={() => router.push({ pathname: '/menu', params: pageId ? { pagina: pageId } : {} })} />
       <AppText weight="medium" numberOfLines={1} style={styles.brand}>
         CENTRAL
       </AppText>

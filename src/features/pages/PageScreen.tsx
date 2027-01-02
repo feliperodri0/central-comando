@@ -1,4 +1,5 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -26,8 +27,14 @@ export function PageScreen() {
   const { organizer } = useOrganizer();
   const page = organizer.page(id);
 
+  const exists = page !== null;
   // The page may be deleted here or on another device while it is open.
-  if (!page) return <Redirect href="/" />;
+  useFocusEffect(
+    useCallback(() => {
+      if (!exists) router.dismissTo('/');
+    }, [exists, router]),
+  );
+  if (!page) return null;
 
   const month = mes ?? toDateKey(new Date()).slice(0, 7);
   const totals = page.type === 'financas' ? organizer.month(id, month) : null;
@@ -38,7 +45,7 @@ export function PageScreen() {
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
-      <Header addLabel="Adicionar item" onAdd={addItem} />
+      <Header addLabel="Adicionar item" onAdd={addItem} pageId={id} />
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}

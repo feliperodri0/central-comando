@@ -47,6 +47,7 @@ export function OrganizerProvider({ accountId, children }: { accountId: string; 
     return () => {
       app.remove();
       network.remove();
+      sync.stop();
     };
   }, [value]);
 
