@@ -284,3 +284,17 @@ it('excluir algo que não existe não põe nada na fila', () => {
   organizer.deleteTopic('nada');
   expect(sync.status().pending).toBe(0);
 });
+
+it('um tópico com tipos misturados resume listas antes de posts, e posts antes de anotações', () => {
+  const { organizer, must } = setup();
+  const topicId = must(organizer.saveTopic({ name: 'Casa' }));
+  const caption = () => organizer.summaries()[0].caption;
+  must(organizer.savePage({ topicId, name: 'Ideias', type: 'notas' }));
+  expect(caption()).toBe('anotações');
+  must(organizer.savePage({ topicId, name: 'Fotos', type: 'posts' }));
+  expect(caption()).toBe('posts a publicar');
+  must(organizer.savePage({ topicId, name: 'Mercado', type: 'lista' }));
+  expect(caption()).toBe('tarefas feitas');
+  must(organizer.savePage({ topicId, name: 'Contas', type: 'financas' }));
+  expect(caption()).toBe('saldo do mês');
+});

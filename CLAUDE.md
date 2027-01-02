@@ -16,7 +16,7 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Em andamento:** PR da entrega 4 (`feat/notes-and-posts`), em revisão. As entregas 5 a 7 já têm código em branches empilhadas nesta ordem: `feat/finances`, `feat/themes`, `feat/secret-theme`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior. O PR de `develop` para `main` da entrega 3 ainda não foi aberto.
+- **Em andamento:** PR da entrega 5 (`feat/finances`), em revisão. As entregas 6 e 7 já têm código em branches empilhadas nesta ordem: `feat/themes`, `feat/secret-theme`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior. O PR de `develop` para `main` da entrega 3 foi adiado para sair junto com o da 5.
 - **Falta conferir no Android:** nenhuma tela foi vista em emulador ou celular ainda.
 - **Memória do computador:** rode uma tarefa pesada por vez (compilação, emulador ou testes), com `npx jest --maxWorkers=2`. Tudo junto já derrubou a sessão.
 - **Projeto hospedado:** migrations da entrega 1 e configuração de e-mail com SMTP do Brevo aplicadas. O envio real de um código ainda não foi testado por uma pessoa.
@@ -30,6 +30,8 @@ O que um agente sem o histórico da conversa precisa para continuar. Atualize ao
 - O cabeçalho mostra "CENTRAL", no lugar de "VITÓRIA" do protótipo.
 - A tela Conta, aberta pelo menu, reúne e-mail, situação da sincronização e Sair. Não existia no protótipo.
 - Os itens de uma página aparecem por data e horário, com os sem data no fim.
+- O resumo de um tópico com páginas de tipos diferentes segue o protótipo: finanças, depois listas, posts e anotações. O saldo mostrado é o do mês atual.
+- Um lançamento novo começa com a data de hoje, ou com o dia 1 se outro mês estiver aberto.
 
 ## Contexto da sessão
 
