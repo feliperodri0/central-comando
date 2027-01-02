@@ -22,6 +22,19 @@ Scripts disponiveis:
 | `npm run typecheck` | Verifica os tipos com o TypeScript |
 | `npm test` | Roda os testes com Jest |
 
+## Banco de dados
+
+As migrations ficam em `supabase/migrations` e os testes em `supabase/tests/database`. Para rodar localmente, com o Docker ativo:
+
+```bash
+npx supabase db start
+npx supabase test db
+```
+
+A senha do tema secreto e as imagens dele nao ficam no repositorio. Elas sao cadastradas direto no projeto Supabase.
+
+Os termos do dominio estao em `GLOSSARY.md` e as decisoes de arquitetura em `docs/adr`.
+
 ## Fluxo de branches
 
 ```
@@ -41,9 +54,10 @@ O workflow `.github/workflows/ci.yml` roda em todo pull request para `develop` o
 - **Lint**: ESLint com a configuracao do Expo.
 - **Typecheck**: `tsc --noEmit`.
 - **Test**: Jest com `jest-expo`.
+- **Database**: aplica as migrations em um Postgres local e roda os testes pgTAP.
 - **Branch policy**: falha se um pull request para `main` nao vier de `develop`.
 
-As branches `main` e `develop` exigem pull request e os quatro checks verdes para receber merge.
+As branches `main` e `develop` exigem pull request e os cinco checks verdes para receber merge.
 
 ## Deploy
 

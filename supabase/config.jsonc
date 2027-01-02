@@ -1,0 +1,15 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "central-comando",
+  "db": {
+    "major_version": 17
+  },
+  "auth": {
+    "minimum_password_length": 8,
+    "email": {
+      "enable_confirmations": true,
+      "otp_length": 6,
+      "otp_expiry": 3600
+    }
+  }
+}
