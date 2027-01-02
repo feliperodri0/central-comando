@@ -130,6 +130,7 @@ describe('itens de uma lista', () => {
       dueDate: '2027-01-11',
       dueTime: '09:00',
       done: true,
+      postStatus: null,
     });
   });
 });
@@ -155,6 +156,40 @@ describe('início', () => {
     expect(organizer.todos().map((todo) => todo.title)).toEqual(['Dia 1', 'Dia 2', 'Dia 3', 'Dia 4', 'Dia 5']);
     expect(organizer.todos()[0].pageName).toBe('Mercado');
   });
+});
+
+describe('posts', () => {
+  function posts() {
+    const context = setup();
+    const topicId = context.must(context.organizer.saveTopic({ name: 'Rede social' }));
+    const pageId = context.must(context.organizer.savePage({ topicId, name: 'Calendário', type: 'posts' }));
+    return { ...context, pageId };
+  }
+
+  it('começam como ideia e guardam a situação escolhida', () => {
+    const { organizer, pageId, must } = posts();
+    const id = must(organizer.saveItem({ pageId, ...ITEM, title: 'Foto' }));
+    expect(organizer.item(id)?.postStatus).toBe('ideia');
+    must(organizer.saveItem({ id, pageId, ...ITEM, title: 'Foto', postStatus: 'rascunho' }));
+    expect(organizer.item(id)?.postStatus).toBe('rascunho');
+  });
+
+  it('o resumo conta os que faltam publicar', () => {
+    const { organizer, pageId, must } = posts();
+    must(organizer.saveItem({ pageId, ...ITEM, title: 'Um' }));
+    must(organizer.saveItem({ pageId, ...ITEM, title: 'Dois', postStatus: 'publicado' }));
+    expect(organizer.summaries()[0]).toMatchObject({ stat: '1', caption: 'post a publicar' });
+    must(organizer.saveItem({ pageId, ...ITEM, title: 'Três', postStatus: 'rascunho' }));
+    expect(organizer.summaries()[0]).toMatchObject({ stat: '2', caption: 'posts a publicar' });
+  });
+});
+
+it('itens de outros tipos de página não têm situação', () => {
+  const { organizer, must } = setup();
+  const topicId = must(organizer.saveTopic({ name: 'Casa' }));
+  const pageId = must(organizer.savePage({ topicId, name: 'Ideias', type: 'notas' }));
+  const id = must(organizer.saveItem({ pageId, ...ITEM, postStatus: 'publicado' }));
+  expect(organizer.item(id)?.postStatus).toBeNull();
 });
 
 describe('algo excluído enquanto o formulário estava aberto', () => {
@@ -187,4 +222,12 @@ describe('algo excluído enquanto o formulário estava aberto', () => {
     organizer.setDone(id, true);
     expect(sync.status()).toBe(before);
   });
+});
+
+it('excluir algo que não existe não põe nada na fila', () => {
+  const { organizer, sync } = setup();
+  organizer.deleteItem('nada');
+  organizer.deletePage('nada');
+  organizer.deleteTopic('nada');
+  expect(sync.status().pending).toBe(0);
 });

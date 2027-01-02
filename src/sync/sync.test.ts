@@ -6,6 +6,7 @@ import { createFakeRemote } from '@/testing/fakeRemote';
 import { openTestDatabase } from '@/testing/memoryDatabase';
 
 import type { Database } from './database';
+import { RemoteError } from './remote';
 import { createSync } from './sync';
 
 const NOW = Date.parse('2027-01-10T12:00:00Z');
@@ -257,4 +258,46 @@ it('parar descarta a resposta que ainda viria e mantém os dados e a fila', asyn
   expect(sync.status()).toMatchObject({ state: 'idle', pending: 1 });
   await sync.syncNow();
   expect(sync.status().pending).toBe(0);
+});
+
+it.each(['stop', 'clear'] as const)('%s encerra a rodada também quando a resposta é uma recusa', async (end) => {
+  const server = createFakeRemote(clock);
+  const requests: string[] = [];
+  const { db, sync } = device({
+    ...server,
+    remote: {
+      ...server.remote,
+      upsert: async (table, rows) => {
+        requests.push(table);
+        if (requests.length === 1) {
+          sync[end]();
+          throw new RemoteError('rejected', 'check constraint');
+        }
+        return server.remote.upsert(table, rows);
+      },
+    },
+  });
+  server.edit('topics', { id: 't9', name: 'De outra conta', edited_at: '2027-01-10T12:00:00Z' });
+  sync.write([topic('t1', 'Casa'), topic('t2', 'Aulas')]);
+  await sync.syncNow();
+  expect(requests).toEqual(['topics']);
+  expect(db.all("select id from topics where id = 't9'")).toEqual([]);
+  expect(sync.status().problems).toEqual([]);
+});
+
+it('diminui o lote quando o envio não cabe no limite de tempo', async () => {
+  const server = createFakeRemote(clock);
+  const { sync } = device({
+    ...server,
+    remote: {
+      ...server.remote,
+      upsert: async (table, rows) => {
+        if (rows.length > 60) throw new RemoteError('unavailable', 'timeout');
+        return server.remote.upsert(table, rows);
+      },
+    },
+  });
+  sync.write(Array.from({ length: 150 }, (_, index) => topic(`t${index}`, 'Casa')));
+  for (let round = 0; round < 3; round += 1) await sync.syncNow();
+  expect(sync.status()).toEqual({ state: 'idle', pending: 0, problems: [] });
 });

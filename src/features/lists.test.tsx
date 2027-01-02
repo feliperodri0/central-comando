@@ -103,6 +103,39 @@ it('navega pelo menu e exclui a página', async () => {
   expect(await button('Rotina: 0 páginas')).toBeTruthy();
 });
 
+it('escreve uma anotação com várias linhas', async () => {
+  fakeDevice.server.edit('pages', { id: 'p2', topic_id: 't1', name: 'Ideias', type: 'notas', position: 1, edited_at: AT });
+  await openApp();
+  await press('Abrir menu');
+  await press('Ideias');
+  await press('Adicionar item');
+  await screen.findByText('Nova anotação');
+  await type('Título', 'Viagem');
+  await type('Texto', 'Mala\nPassagem');
+  await press('Salvar');
+  expect(await screen.findByText('Mala\nPassagem')).toBeTruthy();
+  expect(screen.getByText('1 anotação')).toBeTruthy();
+  expect(screen.queryByRole('checkbox')).toBeNull();
+});
+
+it('muda a situação de um post', async () => {
+  fakeDevice.server.edit('pages', { id: 'p2', topic_id: 't1', name: 'Calendário', type: 'posts', position: 1, edited_at: AT });
+  await openApp();
+  await press('Abrir menu');
+  await press('Calendário');
+  await press('Adicionar item');
+  await screen.findByText('Novo post');
+  await type('Título', 'Foto');
+  await press('Salvar');
+  expect(await screen.findByText('Ideia')).toBeTruthy();
+  expect(screen.getByText('1 por publicar')).toBeTruthy();
+  await press('Editar Foto');
+  await fireEvent.press(await screen.findByRole('radio', { name: 'Publicado' }));
+  await press('Salvar');
+  expect(await screen.findByText('Publicado')).toBeTruthy();
+  expect(screen.getByText('0 por publicar')).toBeTruthy();
+});
+
 it('excluir pelo menu o tópico da página aberta volta ao início, sem repeti-lo', async () => {
   await openApp();
   await press('Rotina: 0 de 1 tarefas feitas');

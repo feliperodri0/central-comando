@@ -1,8 +1,9 @@
 import type { Database } from '@/sync/database';
-import type { Page, Topic } from '@/sync/schema';
+import type { Item, Page, Topic } from '@/sync/schema';
 import type { Change, Sync } from '@/sync/sync';
 
 export type PageType = Page['type'];
+export type PostStatus = NonNullable<Item['post_status']>;
 export type Saved = { ok: true; id: string } | { ok: false; message: string };
 
 export type PageView = { id: string; topicId: string; topicName: string; name: string; type: PageType };
@@ -17,13 +18,24 @@ export type ItemView = {
   /** `HH:MM` */
   dueTime: string | null;
   done: boolean;
+  /** Only posts have one. */
+  postStatus: PostStatus | null;
 };
 export type Todo = ItemView & { pageName: string };
 export type Summary = { id: string; name: string; stat: string; caption: string; firstPageId: string | null };
 
 export type TopicInput = { id?: string; name: string };
 export type PageInput = { id?: string; topicId: string; name: string; type: PageType };
-export type ItemInput = { id?: string; pageId: string; title: string; detail: string; dueDate: string | null; dueTime: string | null };
+export type ItemInput = {
+  id?: string;
+  pageId: string;
+  title: string;
+  detail: string;
+  dueDate: string | null;
+  dueTime: string | null;
+  /** Ignored outside posts. A new post without one starts as an idea. */
+  postStatus?: PostStatus;
+};
 
 const NAME_LIMIT = 80;
 const TITLE_LIMIT = 200;
@@ -31,7 +43,8 @@ const DETAIL_LIMIT = 10_000;
 const TODO_LIMIT = 5;
 
 const ITEM_COLUMNS = `i.id, i.page_id as pageId, i.title, i.detail, i.due_date as dueDate,
-  substr(i.due_time, 1, 5) as dueTime, i.done`;
+  substr(i.due_time, 1, 5) as dueTime, i.done,
+  case when p.type = 'posts' then coalesce(i.post_status, 'ideia') end as postStatus`;
 const ITEM_ORDER = `i.due_date is null, i.due_date, i.due_time is null, i.due_time, i.title collate nocase, i.id`;
 
 const refuse = (message: string): Saved => ({ ok: false, message });
@@ -114,6 +127,10 @@ export function createOrganizer({ db, sync, newId }: Options) {
       const { total, matching } = count(topic.id, 'lista', 'i.done');
       return { stat: `${matching} de ${total}`, caption: 'tarefas feitas' };
     }
+    if (topic.pages.some((candidate) => candidate.type === 'posts')) {
+      const { matching } = count(topic.id, 'posts', "coalesce(i.post_status, 'ideia') <> 'publicado'");
+      return { stat: String(matching), caption: matching === 1 ? 'post a publicar' : 'posts a publicar' };
+    }
     const { total } = count(topic.id, 'notas');
     return { stat: String(total), caption: total === 1 ? 'anotação' : 'anotações' };
   };
@@ -160,7 +177,7 @@ export function createOrganizer({ db, sync, newId }: Options) {
       return { ok: true, id: saved };
     },
 
-    saveItem: ({ id, pageId, title, detail, dueDate, dueTime }: ItemInput): Saved => {
+    saveItem: ({ id, pageId, title, detail, dueDate, dueTime, postStatus }: ItemInput): Saved => {
       if (!page(pageId)) return refuse('Esta página foi excluída.');
       if (id && !item(id)) return refuse('Este item foi excluído.');
       const label = title.trim();
@@ -169,7 +186,15 @@ export function createOrganizer({ db, sync, newId }: Options) {
       if (detail.length > DETAIL_LIMIT) return refuse('Os detalhes ficaram longos demais.');
       if (dueTime && !dueDate) return refuse('Escolha uma data para usar o horário.');
       const saved = id ?? newId();
-      const values = { page_id: pageId, title: label, detail: detail.trim(), due_date: dueDate, due_time: dueTime };
+      const isPost = page(pageId)?.type === 'posts';
+      const values = {
+        page_id: pageId,
+        title: label,
+        detail: detail.trim(),
+        due_date: dueDate,
+        due_time: dueTime,
+        post_status: isPost ? (postStatus ?? (id ? item(id)?.postStatus : null) ?? 'ideia') : null,
+      };
       sync.write([{ table: 'items', id: saved, values }]);
       return { ok: true, id: saved };
     },
@@ -178,9 +203,14 @@ export function createOrganizer({ db, sync, newId }: Options) {
       if (item(id)) sync.write([{ table: 'items', id, values: { done } }]);
     },
 
-    deleteItem: (id: string) => sync.write([{ table: 'items', id, deleted: true }]),
-    deletePage: (id: string) => sync.write(pageDeletion(id)),
+    deleteItem: (id: string) => {
+      if (item(id)) sync.write([{ table: 'items', id, deleted: true }]);
+    },
+    deletePage: (id: string) => {
+      if (page(id)) sync.write(pageDeletion(id));
+    },
     deleteTopic: (id: string) => {
+      if (!topic(id)) return;
       const pages = db.all<{ id: string }>('select id from pages where topic_id = ? and deleted_at is null', [id]);
       sync.write([...pages.flatMap((child) => pageDeletion(child.id)), { table: 'topics', id, deleted: true }]);
     },
