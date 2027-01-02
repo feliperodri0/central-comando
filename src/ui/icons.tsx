@@ -5,6 +5,8 @@ const PATHS = {
   add: 'M12 5v14M5 12h14',
   edit: 'M4 20l4-1L19 8l-3-3L5 16z',
   close: 'M6 6l12 12M18 6L6 18',
+  previous: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
   check: 'M6 12.5l4 4L18 8',
   account: 'M4 20c1-4 4-6 8-6s7 2 8 6',
 } as const;

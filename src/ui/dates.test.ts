@@ -1,4 +1,4 @@
-import { formatDay, formatDue, greeting, toDateKey } from './dates';
+import { formatDay, formatDue, formatMonth, greeting, shiftMonth, toDateKey } from './dates';
 
 const TODAY = new Date(2027, 0, 31, 23, 30);
 
@@ -29,4 +29,13 @@ it.each([
   [18, 'Boa noite'],
 ])('às %i horas diz %s', (hour, text) => {
   expect(greeting(new Date(2027, 0, 1, hour))).toBe(text);
+});
+
+it('anda entre meses, inclusive na virada do ano', () => {
+  expect(shiftMonth('2027-01', -1)).toBe('2026-12');
+  expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+});
+
+it('escreve o mês por extenso', () => {
+  expect(formatMonth('2027-03')).toBe('Março de 2027');
 });
