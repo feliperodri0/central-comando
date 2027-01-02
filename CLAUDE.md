@@ -16,7 +16,10 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Em andamento:** PR da entrega 3 (`feat/offline-lists`), em revisão. Depois do merge, abrir o PR de `develop` para `main` e começar a entrega 4.
+- **Em andamento:** PR #8 (entrega 3) em revisão. As entregas 4 a 7 já têm código, em branches empilhadas nesta ordem: `feat/notes-and-posts`, `feat/finances`, `feat/themes`, `feat/secret-theme`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior.
+- **Falta na entrega 7:** cadastrar o hash da senha e enviar as 5 imagens ao bucket do projeto hospedado, e conferir o download das imagens no Android.
+- **Falta conferir no Android:** nenhuma tela foi vista em emulador ou celular ainda.
+- **Memória do computador:** rode uma tarefa pesada por vez (compilação, emulador ou testes), com `npx jest --maxWorkers=2`. Tudo junto já derrubou a sessão.
 - **Projeto hospedado:** migrations da entrega 1 e configuração de e-mail com SMTP do Brevo aplicadas. O envio real de um código ainda não foi testado por uma pessoa.
 - **Autonomia:** o usuário pediu trabalho contínuo até a entrega 8. Decisão sem resposta dele: siga a especificação e o protótipo, escolha a opção mais fácil de reverter e registre aqui em "Decisões para o usuário confirmar".
 - **Protótipo de referência:** artifact "Vida da Vitória", prancheta `project/V3.dc.html` (slug `ea6e27de-1423-4e6f-a8e0-58c4ed2ba964`).
@@ -79,7 +82,7 @@ Lembretes, categorias e dados compartilhados.
 | `src/features/` | Telas e componentes por área |
 | `src/data/` | Consultas e regras de tópicos, páginas e itens |
 | `src/sync/` | SQLite, fila, envio e recebimento, atrás de `write`, `syncNow` e `status` |
-| `src/theme/` | Tokens dos temas |
+| `src/theme/` | Tokens, tema escolhido e tema secreto: desbloqueio e imagens salvas no aparelho |
 | `src/ui/` | Componentes visuais compartilhados |
 | `src/testing/` | Apoio aos testes: servidor de login, servidor de dados e aparelho falsos |
 | `src/lib/supabase.ts` | Cliente Supabase para login, RPC e Storage |
@@ -118,7 +121,7 @@ Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, q
 | 4 | `feat/notes-and-posts` | Notas e posts | Concluída |
 | 5 | `feat/finances` | Lançamentos e visão por mês | Concluída |
 | 6 | `feat/themes` | Temas livres, claro e escuro | Concluída |
-| 7 | `feat/secret-theme` | Desbloqueio, imagens e imagem do tópico | Pendente |
+| 7 | `feat/secret-theme` | Desbloqueio, imagens e imagem do tópico | Em andamento |
 | 8 | `chore/release-prep` | Ícone, `versionCode` automático, keystore próprio | Pendente |
 
 ## Fluxo de trabalho

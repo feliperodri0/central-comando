@@ -29,9 +29,10 @@ export type ItemView = {
 };
 export type Month = { income: number; expense: number; balance: number; entries: ItemView[] };
 export type Todo = ItemView & { pageName: string };
-export type Summary = { id: string; name: string; stat: string; caption: string; firstPageId: string | null };
+export type Summary = { id: string; name: string; stat: string; caption: string; imageKey: string | null; firstPageId: string | null };
 
-export type TopicInput = { id?: string; name: string };
+/** Without `imageKey`, an existing topic keeps the one it has. */
+export type TopicInput = { id?: string; name: string; imageKey?: string | null };
 export type PageInput = { id?: string; topicId: string; name: string; type: PageType };
 export type ItemInput = {
   id?: string;
@@ -178,17 +179,19 @@ export function createOrganizer({ db, sync, newId, today }: Options) {
       topics().map((topic) => ({
         id: topic.id,
         name: topic.name,
+        imageKey: topic.imageKey,
         firstPageId: topic.pages[0]?.id ?? null,
         ...summaryOf(topic),
       })),
 
-    saveTopic: ({ id, name }: TopicInput): Saved => {
+    saveTopic: ({ id, name, imageKey }: TopicInput): Saved => {
       const label = name.trim();
       const problem = checkLabel(label, NAME_LIMIT);
       if (problem) return refuse(problem);
       const saved = id ?? newId();
       const position = id ? {} : { position: nextPosition('topics') };
-      sync.write([{ table: 'topics', id: saved, values: { name: label, ...position } }]);
+      const image = imageKey === undefined ? {} : { image_key: imageKey };
+      sync.write([{ table: 'topics', id: saved, values: { name: label, ...image, ...position } }]);
       return { ok: true, id: saved };
     },
 

@@ -6,6 +6,8 @@ const json = (status: number, body: unknown) =>
 const failure = (status: number, code: string) =>
   json(status, { code: status, error_code: code, msg: code });
 
+export const SECRET_TEST_PASSWORD = 'senha de teste';
+
 /** In-memory stand-in for the Supabase Auth HTTP API, installed over `fetch`. */
 export function createFakeAuthServer() {
   const accounts = new Map<string, Account>();
@@ -14,6 +16,8 @@ export function createFakeAuthServer() {
   let lostReply: string | undefined;
   let paused: Promise<void> = Promise.resolve();
   let sequence = 0;
+  let unlocked = false;
+  let unlockReply = 'checked';
 
   const userOf = (account: Account) => ({
     id: account.id,
@@ -97,6 +101,15 @@ export function createFakeAuthServer() {
       owner.password = body.password;
       return json(200, userOf(owner));
     }
+    if (route === '/rest/v1/rpc/unlock_secret_theme') {
+      if (unlockReply === 'checked' && body.password === SECRET_TEST_PASSWORD) unlocked = true;
+      return json(200, unlockReply);
+    }
+    if (route === '/rest/v1/rpc/lock_secret_theme') {
+      unlocked = false;
+      return new Response(null, { status: 204 });
+    }
+    if (route === '/rest/v1/theme_unlocks') return json(200, unlocked ? [{ user_id: 'user-1' }] : []);
     if (route === '/logout') return new Response(null, { status: 204 });
     throw new Error(`Unexpected request: ${init?.method} ${route}`);
   };
@@ -107,6 +120,13 @@ export function createFakeAuthServer() {
     },
     addAccount: (email: string, password: string) => {
       accounts.set(email, { id: `user-${++sequence}`, email, password, confirmed: true });
+    },
+    isUnlocked: () => unlocked,
+    setUnlocked: (value: boolean) => {
+      unlocked = value;
+    },
+    replyToUnlock: (reply: string) => {
+      unlockReply = reply;
     },
     codeFor: (email: string) => accounts.get(email)?.code?.value,
     setOnline: (value: boolean) => {

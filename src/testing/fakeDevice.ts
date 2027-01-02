@@ -11,6 +11,9 @@ export const fakeDevice = {
   get remote() {
     return this.server.remote;
   },
+  /** Secret theme images saved on the phone. */
+  images: {} as Record<string, string>,
+  imagesAvailable: true,
   networkListeners: new Set<(state: { isConnected: boolean }) => void>(),
   setOnline(online: boolean) {
     this.server.setOnline(online);
@@ -27,5 +30,7 @@ export function databaseFor(accountId: string): Database {
 export function resetFakeDevice() {
   databases.clear();
   fakeDevice.networkListeners.clear();
+  fakeDevice.images = {};
+  fakeDevice.imagesAvailable = true;
   fakeDevice.server = createFakeRemote();
 }

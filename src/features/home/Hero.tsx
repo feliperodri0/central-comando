@@ -1,7 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
+import { useSecretTheme } from '@/theme/SecretThemeProvider';
 import { useTheme } from '@/theme/ThemeProvider';
+import { secretInk } from '@/theme/tokens';
 import { AppText } from '@/ui/AppText';
 import { dayAndMonth, greeting } from '@/ui/dates';
 
@@ -11,6 +13,27 @@ const FLOWERS = [
 ] as const;
 
 export function Hero({ now }: { now: Date }) {
+  return useSecretTheme().active ? <SecretHero now={now} /> : <ClassicHero now={now} />;
+}
+
+function SecretHero({ now }: { now: Date }) {
+  const { colors, mode, shape } = useTheme();
+  const { sun, greeting: greetingColor } = secretInk[mode];
+  return (
+    <View style={[styles.secret, shape.hero, { backgroundColor: colors.hero }]}>
+      <View style={[styles.sun, { backgroundColor: sun }]} />
+      <AppText weight="medium" style={[styles.date, { color: colors.onHero }]}>
+        {dayAndMonth(now).toUpperCase()}
+      </AppText>
+      <AppText accessibilityRole="header" weight="medium" style={[styles.title, { color: greetingColor }]}>
+        {greeting(now)}
+      </AppText>
+      <AppText style={{ color: colors.onHero }}>Sua vida organizada,{'\n'}no seu ritmo.</AppText>
+    </View>
+  );
+}
+
+function ClassicHero({ now }: { now: Date }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.hero, { backgroundColor: colors.heroSide }]}>
@@ -53,6 +76,8 @@ export function Hero({ now }: { now: Date }) {
 }
 
 const styles = StyleSheet.create({
+  secret: { overflow: 'hidden', paddingVertical: 28, paddingHorizontal: 24, gap: 12 },
+  sun: { position: 'absolute', right: -34, top: -34, width: 150, height: 150, borderRadius: 75 },
   hero: { minHeight: 260, overflow: 'hidden' },
   panel: { position: 'absolute', left: 0, top: 0, bottom: 0, width: '82%', borderTopRightRadius: 260 },
   plant: { position: 'absolute', right: 0, bottom: 0 },

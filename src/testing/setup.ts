@@ -24,3 +24,17 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('crypto').randomUUID() }));
+
+jest.mock('@/theme/secretImages', () => {
+  const { fakeDevice } = jest.requireActual('@/testing/fakeDevice');
+  return {
+    savedImages: () => ({ ...fakeDevice.images }),
+    downloadImages: async () => {
+      if (fakeDevice.imagesAvailable) fakeDevice.images = { rotina: 'file:///rotina.jpg', estudos: 'file:///estudos.jpg' };
+      return { ...fakeDevice.images };
+    },
+    deleteImages: () => {
+      fakeDevice.images = {};
+    },
+  };
+});
