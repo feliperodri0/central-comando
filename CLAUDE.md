@@ -37,7 +37,7 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 ### Temas
 
 - Livres: Vinho, Oceano, Floresta, Lavanda e Pôr do sol. Todo tema tem modo claro e escuro. A escolha fica no aparelho.
-- Tema secreto: cadeado, senha conferida no servidor, janela de parabéns e opção de trancar de novo. O desbloqueio vale para a conta.
+- Tema secreto: cadeado, senha conferida no servidor, janela de parabéns e opção de trancar de novo. O desbloqueio vale para a conta. São 5 tentativas a cada 15 minutos, certas ou erradas.
 - No tema secreto, a pessoa escolhe uma das 5 imagens ao criar ou editar um tópico. Depois do desbloqueio, o tema abre sem internet.
 
 ### Fora da primeira versão
@@ -61,6 +61,8 @@ Lembretes, categorias e dados compartilhados.
 - Excluir é marcar `deleted_at`, também nos filhos.
 - Toda tabela tem RLS por `auth.uid()` e teste pgTAP de isolamento entre contas.
 - Migration já aplicada no projeto hospedado é imutável: corrija com uma nova.
+- Desenvolva e teste no Supabase local. Depois do merge, simule e então aplique no hospedado (`npx supabase db push --remote --dry-run`). Se a migration puder apagar dados, pergunte antes.
+- O identificador Android é `com.centralcomando.app`, confirmado pelo usuário.
 
 ## Segredos
 
@@ -70,11 +72,11 @@ Lembretes, categorias e dados compartilhados.
 
 ## Entregas
 
-Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, que gera o APK, depois das entregas 3, 5 e 8.
+Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, que gera o APK, depois das entregas 3, 5 e 8. A primeira release para teste do usuário é a versão completa, na entrega 8. O keystore próprio entra antes dela.
 
 | # | Branch | Conteúdo | Situação |
 | --- | --- | --- | --- |
-| 1 | `feat/database-schema` | Migrations, RLS, conteúdo inicial, testes pgTAP | Em revisão |
+| 1 | `feat/database-schema` | Migrations, RLS, conteúdo inicial, testes pgTAP | Concluída |
 | 2 | `feat/auth` | Expo Router, cadastro, código, login, recuperação, saída | Pendente |
 | 3 | `feat/offline-lists` | Sincronização, início, tópicos, páginas e listas | Pendente |
 | 4 | `feat/notes-and-posts` | Notas e posts | Pendente |
