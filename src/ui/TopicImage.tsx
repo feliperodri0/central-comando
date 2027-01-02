@@ -31,7 +31,7 @@ export function TopicImage({ imageKey, style }: { imageKey: string | null; style
         testID={`image-${key}`}
         source={{ uri }}
         resizeMode="contain"
-        style={[styles.image, light && { mixBlendMode: 'multiply' }]}
+        style={styles.image}
       />
     </View>
   );
@@ -39,5 +39,5 @@ export function TopicImage({ imageKey, style }: { imageKey: string | null; style
 
 const styles = StyleSheet.create({
   tile: { borderRadius: 14, borderWidth: 1, padding: 4, overflow: 'hidden', isolation: 'isolate' },
-  image: { width: '100%', height: '100%' },
+  image: { width: '100%', height: '100%', mixBlendMode: 'multiply', filter: [{ brightness: 1.05 }] },
 });
