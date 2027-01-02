@@ -16,8 +16,9 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Em andamento:** PR da entrega 7 (`feat/secret-theme`). A entrega 8 já tem código em `chore/release-prep` e ainda precisa de PR, revisão e merge, depois da 7.
-- **Falta na entrega 7:** depois do merge, cadastrar o hash da senha e enviar as 5 imagens ao bucket do projeto hospedado.
+- **Situação:** as 8 entregas estão em `develop`. A primeira versão completa sai pelo PR de `develop` para `main`; confira a assinatura e o `versionCode` do APK gerado.
+- **Tema secreto no projeto hospedado:** hash da senha e as 5 imagens (`<chave>.jpg`) cadastrados em 02/01/2027.
+- **Falta o usuário testar:** instalação em celular, envio real do código por e-mail e desbloqueio do tema secreto no projeto hospedado.
 - **Bibliotecas de animação:** `react-native-reanimated` e `react-native-worklets` ficam nas versões que o Expo indica (`npx expo install --check`). Versões mais novas, trazidas por dependência indireta, quebram a compilação nativa.
 - **Node 24:** local, CI e deploy usam a versão do `.nvmrc`. No Node 22, desmontar a barra de status do React Native nos testes pode travar o Jest para sempre.
 - **Conferido no emulador (Android, Supabase local, código até a entrega 7):** cadastro com código, recuperação de senha, início, menu, listas, edição em modo avião e envio ao voltar a rede, notas, posts, finanças, temas, tema secreto com as imagens e reabertura sem internet. Falta ver o APK de release em um celular.
@@ -26,7 +27,7 @@ O que um agente sem o histórico da conversa precisa para continuar. Atualize ao
 - **Projeto hospedado:** migrations da entrega 1 e configuração de e-mail com SMTP do Brevo aplicadas. O envio real de um código ainda não foi testado por uma pessoa.
 - **Autonomia:** o usuário pediu trabalho contínuo até a entrega 8. Decisão sem resposta dele: siga a especificação e o protótipo, escolha a opção mais fácil de reverter e registre aqui em "Decisões para o usuário confirmar".
 - **Protótipo de referência:** artifact "Vida da Vitória", prancheta `project/V3.dc.html` (slug `ea6e27de-1423-4e6f-a8e0-58c4ed2ba964`).
-- **Chave de assinatura:** já gerada, com cópia local do usuário fora do repositório. Secrets do GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_ALIAS`. Falta usá-los em `deploy.yml`.
+- **Chave de assinatura:** já gerada, com cópia local do usuário fora do repositório. Secrets do GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_ALIAS`. Usados em `deploy.yml`, que falha se o APK sair com a chave de teste.
 
 ### Decisões para o usuário confirmar
 
@@ -36,6 +37,8 @@ O que um agente sem o histórico da conversa precisa para continuar. Atualize ao
 - Os itens de uma página aparecem por data e horário, com os sem data no fim.
 - O resumo de um tópico com páginas de tipos diferentes segue o protótipo: finanças, depois listas, posts e anotações. O saldo mostrado é o do mês atual.
 - Um lançamento novo começa com a data de hoje, ou com o dia 1 se outro mês estiver aberto.
+- O ícone é um vaso com flores no tom do tema Vinho.
+- Um lançamento pode ter valor zero.
 
 ## Contexto da sessão
 
@@ -108,6 +111,7 @@ Lembretes, categorias e dados compartilhados.
   - O SMTP fica em `remotes.hosted`, para o ambiente local nunca enviar e-mail real. Localmente, os e-mails caem em `http://localhost:54324`.
   - Sem terminal interativo, a aplicação exige `--yes`. Use só depois de conferir a simulação.
 - O identificador Android é `com.centralcomando.app`, confirmado pelo usuário.
+- O backup automático do Android fica desligado (`allowBackup`): os dados já estão na conta do app, e a sessão não deve ir para outro lugar.
 
 ## Segredos
 
@@ -128,7 +132,7 @@ Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, q
 | 5 | `feat/finances` | Lançamentos e visão por mês | Concluída |
 | 6 | `feat/themes` | Temas livres, claro e escuro | Concluída |
 | 7 | `feat/secret-theme` | Desbloqueio, imagens e imagem do tópico | Concluída |
-| 8 | `chore/release-prep` | Ícone, `versionCode` automático, keystore próprio | Pendente |
+| 8 | `chore/release-prep` | Ícone, `versionCode` automático, keystore próprio | Concluída |
 
 ## Fluxo de trabalho
 
