@@ -16,7 +16,7 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Em andamento:** PR da entrega 7 (`feat/secret-theme`). A entrega 8 já tem código em `chore/release-prep` e ainda precisa de PR, revisão e merge, depois da 7.
+- **Em andamento:** PR da entrega 8 (`chore/release-prep`). Depois do merge, abrir o PR de `develop` para `main`, que gera a primeira versão completa, e conferir a assinatura e o `versionCode` do APK.
 - **Falta na entrega 7:** depois do merge, cadastrar o hash da senha e enviar as 5 imagens ao bucket do projeto hospedado.
 - **Bibliotecas de animação:** `react-native-reanimated` e `react-native-worklets` ficam nas versões que o Expo indica (`npx expo install --check`). Versões mais novas, trazidas por dependência indireta, quebram a compilação nativa.
 - **Conferido no emulador (Android, Supabase local, código até a entrega 7):** cadastro com código, início, menu, item com data, edição em modo avião e envio ao voltar a rede, notas, finanças, temas, tema secreto e reabertura sem internet. Falta ver posts, recuperação de senha e o APK de release em um celular.
@@ -25,7 +25,7 @@ O que um agente sem o histórico da conversa precisa para continuar. Atualize ao
 - **Projeto hospedado:** migrations da entrega 1 e configuração de e-mail com SMTP do Brevo aplicadas. O envio real de um código ainda não foi testado por uma pessoa.
 - **Autonomia:** o usuário pediu trabalho contínuo até a entrega 8. Decisão sem resposta dele: siga a especificação e o protótipo, escolha a opção mais fácil de reverter e registre aqui em "Decisões para o usuário confirmar".
 - **Protótipo de referência:** artifact "Vida da Vitória", prancheta `project/V3.dc.html` (slug `ea6e27de-1423-4e6f-a8e0-58c4ed2ba964`).
-- **Chave de assinatura:** já gerada, com cópia local do usuário fora do repositório. Secrets do GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_ALIAS`. Falta usá-los em `deploy.yml`.
+- **Chave de assinatura:** já gerada, com cópia local do usuário fora do repositório. Secrets do GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_ALIAS`. Usados em `deploy.yml`, que falha se o APK sair com a chave de teste.
 
 ### Decisões para o usuário confirmar
 
@@ -127,7 +127,7 @@ Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, q
 | 5 | `feat/finances` | Lançamentos e visão por mês | Concluída |
 | 6 | `feat/themes` | Temas livres, claro e escuro | Concluída |
 | 7 | `feat/secret-theme` | Desbloqueio, imagens e imagem do tópico | Concluída |
-| 8 | `chore/release-prep` | Ícone, `versionCode` automático, keystore próprio | Pendente |
+| 8 | `chore/release-prep` | Ícone, `versionCode` automático, keystore próprio | Concluída |
 
 ## Fluxo de trabalho
 
