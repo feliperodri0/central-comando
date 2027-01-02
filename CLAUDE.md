@@ -59,9 +59,12 @@ Lembretes, categorias e dados compartilhados.
 - Telas leem e gravam por `src/data/`, que é o único caminho até o SQLite e a sincronização.
 - Cada edição grava o dado e a entrada da fila na mesma transação.
 - Excluir é marcar `deleted_at`, também nos filhos.
-- Toda tabela tem RLS por `auth.uid()` e teste pgTAP de isolamento entre contas.
+- Toda tabela do schema `public` tem RLS por `auth.uid()` e teste pgTAP de isolamento entre contas. O schema `private` não é acessível aos papéis da API.
 - Migration já aplicada no projeto hospedado é imutável: corrija com uma nova.
-- Desenvolva e teste no Supabase local. Depois do merge, simule e então aplique no hospedado (`npx supabase db push --remote --dry-run`). Se a migration puder apagar dados, pergunte antes.
+- Desenvolva e teste no Supabase local. Depois do merge, aplique no hospedado, conferindo a simulação antes. Se algo puder apagar dados, pergunte ao usuário.
+  - Migrations: `npx supabase db push --remote --dry-run`, depois `npx supabase db push --remote`. Sem `--remote`, o alvo é o banco local.
+  - Configuração, se `supabase/config.jsonc` mudou: `npx supabase config diff`, depois `npx supabase config push`.
+  - Sem terminal interativo, a aplicação exige `--yes`. Use só depois de conferir a simulação.
 - O identificador Android é `com.centralcomando.app`, confirmado pelo usuário.
 
 ## Segredos
