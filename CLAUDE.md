@@ -16,8 +16,10 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Em andamento:** PR da entrega 5 (`feat/finances`), em revisão. As entregas 6 e 7 já têm código em branches empilhadas nesta ordem: `feat/themes`, `feat/secret-theme`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior. O PR de `develop` para `main` da entrega 3 foi adiado para sair junto com o da 5.
-- **Falta conferir no Android:** nenhuma tela foi vista em emulador ou celular ainda.
+- **Em andamento:** correção da compilação Android (`fix/android-build`). Depois do merge, abrir o PR de `develop` para `main` com as entregas 3 a 5. As entregas 6 a 8 já têm código em branches empilhadas nesta ordem: `feat/themes`, `feat/secret-theme`, `chore/release-prep`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior.
+- **Bibliotecas de animação:** `react-native-reanimated` e `react-native-worklets` ficam nas versões que o Expo indica (`npx expo install --check`). Versões mais novas, trazidas por dependência indireta, quebram a compilação nativa.
+- **Conferido no emulador (Android, Supabase local, código até a entrega 7):** cadastro com código, início, menu, item com data, edição em modo avião e envio ao voltar a rede, notas, finanças, temas, tema secreto e reabertura sem internet. Falta ver posts, recuperação de senha e o APK de release em um celular.
+- **Emulador com 2 GB:** o Android pode fechar o app por falta de memória (`LOW_MEMORY` em `dumpsys activity exit-info`). Não é falha do app.
 - **Memória do computador:** rode uma tarefa pesada por vez (compilação, emulador ou testes), com `npx jest --maxWorkers=2`. Tudo junto já derrubou a sessão.
 - **Projeto hospedado:** migrations da entrega 1 e configuração de e-mail com SMTP do Brevo aplicadas. O envio real de um código ainda não foi testado por uma pessoa.
 - **Autonomia:** o usuário pediu trabalho contínuo até a entrega 8. Decisão sem resposta dele: siga a especificação e o protótipo, escolha a opção mais fácil de reverter e registre aqui em "Decisões para o usuário confirmar".
