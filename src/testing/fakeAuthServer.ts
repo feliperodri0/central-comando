@@ -6,6 +6,10 @@ const json = (status: number, body: unknown) =>
 const failure = (status: number, code: string) =>
   json(status, { code: status, error_code: code, msg: code });
 
+/** Same rule as `password_requirements` in `supabase/config.jsonc`. */
+const isWeak = (password: string) =>
+  password.length < 8 || [/[a-z]/, /[A-Z]/, /[0-9]/].some((required) => !required.test(password));
+
 export const SECRET_TEST_PASSWORD = 'senha de teste';
 
 /** In-memory stand-in for the Supabase Auth HTTP API, installed over `fetch`. */
@@ -74,7 +78,7 @@ export function createFakeAuthServer() {
       return owner ? json(200, sessionOf(owner)) : failure(400, 'refresh_token_not_found');
     }
     if (route === '/signup') {
-      if (body.password.length < 8) return failure(422, 'weak_password');
+      if (isWeak(body.password)) return failure(422, 'weak_password');
       if (account?.confirmed) return failure(422, 'user_already_exists');
       // Like the real server, a second sign-up keeps the password of the first one.
       const pending = account ?? { id: `user-${++sequence}`, email: body.email, password: body.password, confirmed: false };
@@ -96,7 +100,7 @@ export function createFakeAuthServer() {
       const token = new Headers(init.headers).get('authorization')?.replace('Bearer ', '') ?? '';
       const owner = byToken.get(token);
       if (!owner) return failure(401, 'bad_jwt');
-      if (body.password.length < 8) return failure(422, 'weak_password');
+      if (isWeak(body.password)) return failure(422, 'weak_password');
       if (owner.password === body.password) return failure(422, 'same_password');
       owner.password = body.password;
       return json(200, userOf(owner));
@@ -118,8 +122,8 @@ export function createFakeAuthServer() {
     install: () => {
       globalThis.fetch = handle as typeof fetch;
     },
-    addAccount: (email: string, password: string) => {
-      accounts.set(email, { id: `user-${++sequence}`, email, password, confirmed: true });
+    addAccount: (email: string, password: string, confirmed = true) => {
+      accounts.set(email, { id: `user-${++sequence}`, email, password, confirmed });
     },
     isUnlocked: () => unlocked,
     setUnlocked: (value: boolean) => {

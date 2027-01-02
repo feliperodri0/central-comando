@@ -1,5 +1,7 @@
 import { isAuthRetryableFetchError, type AuthError } from '@supabase/supabase-js';
 
+import { WEAK_PASSWORD } from './password';
+
 export const UNEXPECTED = 'Algo deu errado. Tente de novo.';
 
 const MESSAGES: Record<string, string> = {
@@ -7,7 +9,7 @@ const MESSAGES: Record<string, string> = {
   otp_expired: 'Código incorreto ou vencido. Confira o e-mail ou peça outro.',
   user_already_exists: 'Já existe uma conta com este e-mail. Volte e entre ou recupere a senha.',
   email_exists: 'Já existe uma conta com este e-mail. Volte e entre ou recupere a senha.',
-  weak_password: 'Use uma senha com pelo menos 8 caracteres.',
+  weak_password: WEAK_PASSWORD,
   same_password: 'A nova senha precisa ser diferente da atual.',
   over_email_send_rate_limit: 'Muitos pedidos seguidos. Espere um pouco e tente de novo.',
   over_request_rate_limit: 'Muitos pedidos seguidos. Espere um pouco e tente de novo.',

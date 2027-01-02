@@ -16,7 +16,7 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Situação:** as 8 entregas estão em `develop`. A primeira versão completa sai pelo PR de `develop` para `main`; confira a assinatura e o `versionCode` do APK gerado.
+- **Situação:** a primeira versão completa saiu como `v1.0.0-build.3`. As entregas 9 a 11 levam ao app a versão 6 do protótipo, aprovada pelo usuário, e terminam com um novo APK. Só abra o PR para `main` depois de aplicar a migration da entrega 10 no projeto hospedado: sem ela, o app novo não conclui a sincronização.
 - **Tema secreto no projeto hospedado:** hash da senha e as 5 imagens (`<chave>.jpg`) cadastrados em 02/01/2027.
 - **Falta o usuário testar:** instalação em celular, envio real do código por e-mail e desbloqueio do tema secreto no projeto hospedado.
 - **Bibliotecas de animação:** `react-native-reanimated` e `react-native-worklets` ficam nas versões que o Expo indica (`npx expo install --check`). Versões mais novas, trazidas por dependência indireta, quebram a compilação nativa.
@@ -26,7 +26,7 @@ O que um agente sem o histórico da conversa precisa para continuar. Atualize ao
 - **Memória do computador:** rode uma tarefa pesada por vez (compilação, emulador ou testes), com `npx jest --maxWorkers=2`. Tudo junto já derrubou a sessão.
 - **Projeto hospedado:** migrations da entrega 1 e configuração de e-mail com SMTP do Brevo aplicadas. O envio real de um código ainda não foi testado por uma pessoa.
 - **Autonomia:** o usuário pediu trabalho contínuo até a entrega 8. Decisão sem resposta dele: siga a especificação e o protótipo, escolha a opção mais fácil de reverter e registre aqui em "Decisões para o usuário confirmar".
-- **Protótipo de referência:** artifact "Vida da Vitória", prancheta `project/V3.dc.html` (slug `ea6e27de-1423-4e6f-a8e0-58c4ed2ba964`).
+- **Protótipo de referência:** artifact "Vida da Vitória", prancheta `project/V6.dc.html` (slug `ea6e27de-1423-4e6f-a8e0-58c4ed2ba964`).
 - **Chave de assinatura:** já gerada, com cópia local do usuário fora do repositório. Secrets do GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_ALIAS`. Usados em `deploy.yml`, que falha se o APK sair com a chave de teste.
 
 ### Decisões para o usuário confirmar
@@ -54,7 +54,7 @@ Compacte entre etapas, nunca no meio de uma correção. A skill `handoff` só po
 
 ### Contas
 
-- Individuais, com e-mail e senha (mínimo de 8 caracteres). Cada pessoa só vê os próprios dados.
+- Individuais, com e-mail e senha (mínimo de 8 caracteres, com maiúscula, minúscula e número). A regra vale ao criar ou trocar a senha, não ao entrar. Cada pessoa só vê os próprios dados.
 - Código de 6 dígitos por e-mail confirma o cadastro e recupera a senha.
 - Conta nova recebe Rotina, Estudos e Finanças, todos editáveis. Só Rotina e Estudos vêm com itens de exemplo.
 - Sair da conta apaga os dados locais e avisa antes se houver algo por enviar.
@@ -121,7 +121,7 @@ Lembretes, categorias e dados compartilhados.
 
 ## Entregas
 
-Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, que gera o APK, depois das entregas 3, 5 e 8. A primeira release para teste do usuário é a versão completa, na entrega 8. O keystore próprio entra antes dela.
+Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, que gera o APK, depois das entregas 3, 5, 8 e 11. A primeira release para teste do usuário é a versão completa, na entrega 8. O keystore próprio entra antes dela.
 
 | # | Branch | Conteúdo | Situação |
 | --- | --- | --- | --- |
@@ -133,6 +133,9 @@ Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, q
 | 6 | `feat/themes` | Temas livres, claro e escuro | Concluída |
 | 7 | `feat/secret-theme` | Desbloqueio, imagens e imagem do tópico | Concluída |
 | 8 | `chore/release-prep` | Ícone, `versionCode` automático, keystore próprio | Concluída |
+| 9 | `feat/strong-password` | Senha forte no cadastro e na recuperação | Concluída |
+| 10 | `feat/person-name` | Perfil com o nome da pessoa, pergunta no primeiro uso e saudação | A fazer |
+| 11 | `feat/header-and-menu` | Paleta e claro/escuro no topo, rodapé do menu e Configurações | A fazer |
 
 ## Fluxo de trabalho
 

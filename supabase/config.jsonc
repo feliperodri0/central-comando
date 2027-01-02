@@ -6,6 +6,7 @@
   },
   "auth": {
     "minimum_password_length": 8,
+    "password_requirements": "lower_upper_letters_digits",
     "email": {
       "enable_confirmations": true,
       "otp_length": 6,

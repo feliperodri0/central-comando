@@ -10,7 +10,7 @@ export function EmailField(props: Props) {
 
 export function NewPasswordField({ label, ...props }: Props & { label: string }) {
   return (
-    <Field label={label} hint="Pelo menos 8 caracteres" {...props} autoComplete="new-password" secureTextEntry />
+    <Field label={label} hint="Pelo menos 8 caracteres, com maiúscula, minúscula e número" {...props} autoComplete="new-password" secureTextEntry />
   );
 }
 

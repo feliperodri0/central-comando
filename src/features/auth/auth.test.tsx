@@ -6,7 +6,7 @@ import { resetFakeDevice } from '@/testing/fakeDevice';
 import { createFakeAuthServer } from '@/testing/fakeAuthServer';
 
 const EMAIL = 'ana@example.com';
-const PASSWORD = 'senha-antiga';
+const PASSWORD = 'Senha-antiga-1';
 
 let server: ReturnType<typeof createFakeAuthServer>;
 
@@ -40,7 +40,8 @@ async function signUp(password = PASSWORD) {
   await press('Criar minha conta');
 }
 
-const NEW_PASSWORD = 'senha-nova-1';
+const WEAK = 'A senha precisa de pelo menos 8 caracteres, com letra maiúscula, letra minúscula e número.';
+const NEW_PASSWORD = 'Senha-nova-1';
 
 async function askForCode() {
   server.addAccount(EMAIL, PASSWORD);
@@ -84,6 +85,13 @@ describe('entrar', () => {
     server.addAccount(EMAIL, PASSWORD);
     await openApp();
     await signIn();
+    await atHome();
+  });
+
+  it('quem já tinha uma senha mais simples continua entrando', async () => {
+    server.addAccount(EMAIL, 'senha-antiga');
+    await openApp();
+    await signIn('senha-antiga');
     await atHome();
   });
 
@@ -167,10 +175,13 @@ describe('criar conta', () => {
     expect(await screen.findByText('Já existe uma conta com este e-mail. Volte e entre ou recupere a senha.')).toBeTruthy();
   });
 
-  it('recusa uma senha curta', async () => {
-    await signUp('1234567');
-    expect(await screen.findByText('Use uma senha com pelo menos 8 caracteres.')).toBeTruthy();
+  it('recusa uma senha fraca e aceita a corrigida', async () => {
+    await signUp('senha-fraca-1');
+    expect(await screen.findByText(WEAK)).toBeTruthy();
     expect(server.codeFor(EMAIL)).toBeUndefined();
+    await type('Senha', PASSWORD);
+    await press('Criar minha conta');
+    await screen.findByLabelText('Código de 6 dígitos');
   });
 
   it('entrar sem ter confirmado envia outro código', async () => {
@@ -185,9 +196,19 @@ describe('criar conta', () => {
   });
 });
 
+it('conclui um cadastro antigo, feito com senha mais simples', async () => {
+  server.addAccount(EMAIL, 'senha-antiga', false);
+  await openApp();
+  await signIn('senha-antiga');
+  await screen.findByLabelText('Código de 6 dígitos');
+  await type('Código de 6 dígitos', server.codeFor(EMAIL)!);
+  await press('Confirmar');
+  await atHome();
+});
+
 describe('refazer o cadastro', () => {
   it('vale a última senha escolhida', async () => {
-    await signUp('senha-errada');
+    await signUp('Senha-errada-1');
     await screen.findByLabelText('Código de 6 dígitos');
     await press('Voltar');
     await type('Senha', PASSWORD);
@@ -233,6 +254,16 @@ describe('recuperar a senha', () => {
     await atHome();
     await leave();
     await signIn(NEW_PASSWORD);
+    await atHome();
+  });
+
+  it('recusa uma senha fraca sem gastar o código', async () => {
+    await askForCode();
+    const code = server.codeFor(EMAIL)!;
+    await save(code, 'senha-fraca-1');
+    expect(await screen.findByText(WEAK)).toBeTruthy();
+    expect(server.codeFor(EMAIL)).toBe(code);
+    await save(code, NEW_PASSWORD);
     await atHome();
   });
 

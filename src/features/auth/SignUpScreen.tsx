@@ -6,6 +6,7 @@ import { Button } from '@/ui/Button';
 import { EmailField, NewPasswordField } from './AuthFields';
 import { useAuth } from './AuthProvider';
 import { AuthScreen } from './AuthScreen';
+import { isStrongPassword, WEAK_PASSWORD } from './password';
 import { useSubmit } from './useSubmit';
 
 export function SignUpScreen() {
@@ -17,6 +18,7 @@ export function SignUpScreen() {
 
   const create = async () => {
     if (!email.trim() || !password) return setError('Preencha o e-mail e a senha.');
+    if (!isStrongPassword(password)) return setError(WEAK_PASSWORD);
     const result = await submit(() => signUp(email, password));
     if (result.ok) router.push('/confirmar');
   };
