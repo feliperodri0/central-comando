@@ -53,10 +53,13 @@ Lembretes, categorias e dados compartilhados.
 | `src/data/` | Consultas e regras de tópicos, páginas e itens |
 | `src/sync/` | SQLite, fila, envio e recebimento, atrás de `write`, `syncNow` e `status` |
 | `src/theme/` | Tokens dos temas |
+| `src/ui/` | Componentes visuais compartilhados |
+| `src/testing/` | Apoio aos testes, como o servidor de login falso |
 | `src/lib/supabase.ts` | Cliente Supabase para login, RPC e Storage |
 | `supabase/` | Migrations, configuração e testes pgTAP |
 
 - Telas leem e gravam por `src/data/`, que é o único caminho até o SQLite e a sincronização.
+- O app abre com a conta salva no aparelho, sem consultar a rede. `supabase.auth.getSession()` não serve para isso: sem internet e com o acesso vencido, ele demora e devolve vazio.
 - Cada edição grava o dado e a entrada da fila na mesma transação.
 - Excluir é marcar `deleted_at`, também nos filhos.
 - Toda tabela do schema `public` tem RLS por `auth.uid()` e teste pgTAP de isolamento entre contas. O schema `private` não é acessível aos papéis da API.
@@ -64,6 +67,7 @@ Lembretes, categorias e dados compartilhados.
 - Desenvolva e teste no Supabase local. Depois do merge, aplique no hospedado, conferindo a simulação antes. Se algo puder apagar dados, pergunte ao usuário.
   - Migrations: `npx supabase db push --remote --dry-run`, depois `npx supabase db push --remote`. Sem `--remote`, o alvo é o banco local.
   - Configuração, se `supabase/config.jsonc` mudou: `npx supabase config diff`, depois `npx supabase config push`.
+  - O SMTP fica em `remotes.hosted`, para o ambiente local nunca enviar e-mail real. Localmente, os e-mails caem em `http://localhost:54324`.
   - Sem terminal interativo, a aplicação exige `--yes`. Use só depois de conferir a simulação.
 - O identificador Android é `com.centralcomando.app`, confirmado pelo usuário.
 
@@ -80,7 +84,7 @@ Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, q
 | # | Branch | Conteúdo | Situação |
 | --- | --- | --- | --- |
 | 1 | `feat/database-schema` | Migrations, RLS, conteúdo inicial, testes pgTAP | Concluída |
-| 2 | `feat/auth` | Expo Router, cadastro, código, login, recuperação, saída | Pendente |
+| 2 | `feat/auth` | Expo Router, cadastro, código, login, recuperação, saída | Concluída |
 | 3 | `feat/offline-lists` | Sincronização, início, tópicos, páginas e listas | Pendente |
 | 4 | `feat/notes-and-posts` | Notas e posts | Pendente |
 | 5 | `feat/finances` | Lançamentos e visão por mês | Pendente |

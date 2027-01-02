@@ -10,11 +10,21 @@ if (!url || !anonKey) {
   );
 }
 
+export const SESSION_KEY = 'central-comando-session';
+
 export const supabase = createClient(url, anonKey, {
   auth: {
     storage: AsyncStorage,
+    storageKey: SESSION_KEY,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,
   },
 });
+
+/** Reads the signed-in user from the device, without touching the network. */
+export async function readSavedUser(): Promise<{ id: string; email: string } | null> {
+  const saved = await AsyncStorage.getItem(SESSION_KEY);
+  const user = saved ? JSON.parse(saved)?.user : null;
+  return user?.id ? { id: user.id, email: user.email ?? '' } : null;
+}

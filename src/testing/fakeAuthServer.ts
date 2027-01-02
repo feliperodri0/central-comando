@@ -1,0 +1,109 @@
+type Account = { id: string; email: string; password: string; confirmed: boolean; code?: string };
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+const failure = (status: number, code: string) =>
+  json(status, { code: status, error_code: code, msg: code });
+
+/** In-memory stand-in for the Supabase Auth HTTP API, installed over `fetch`. */
+export function createFakeAuthServer() {
+  const accounts = new Map<string, Account>();
+  const byToken = new Map<string, Account>();
+  let online = true;
+  let sequence = 0;
+  let nextFailure: Response | undefined;
+
+  const userOf = (account: Account) => ({
+    id: account.id,
+    email: account.email,
+    aud: 'authenticated',
+    role: 'authenticated',
+    app_metadata: {},
+    user_metadata: {},
+    identities: [{ id: account.id }],
+    created_at: '2027-01-01T00:00:00Z',
+  });
+
+  const sessionOf = (account: Account) => {
+    const token = `token-${++sequence}`;
+    byToken.set(token, account);
+    return {
+      access_token: token,
+      refresh_token: `refresh-${sequence}`,
+      token_type: 'bearer',
+      expires_in: 3600,
+      expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: userOf(account),
+    };
+  };
+
+  const sendCode = (account: Account) => {
+    account.code = String(100000 + ++sequence);
+  };
+
+  const handle = async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (!online) throw new TypeError('Network request failed');
+    if (nextFailure) {
+      const response = nextFailure;
+      nextFailure = undefined;
+      return response;
+    }
+    const url = new URL(String(input));
+    const route = url.pathname.replace('/auth/v1', '');
+    const body = init?.body ? JSON.parse(String(init.body)) : {};
+    const account = accounts.get(body.email);
+
+    if (route === '/token' && url.searchParams.get('grant_type') === 'password') {
+      if (!account || account.password !== body.password) return failure(400, 'invalid_credentials');
+      if (!account.confirmed) return failure(400, 'email_not_confirmed');
+      return json(200, sessionOf(account));
+    }
+    if (route === '/token') return failure(400, 'refresh_token_not_found');
+    if (route === '/signup') {
+      if (body.password.length < 8) return failure(422, 'weak_password');
+      if (account?.confirmed) return failure(422, 'user_already_exists');
+      const created = { id: `user-${++sequence}`, email: body.email, password: body.password, confirmed: false };
+      accounts.set(body.email, created);
+      sendCode(created);
+      return json(200, userOf(created));
+    }
+    if (route === '/resend' || route === '/recover') {
+      if (account) sendCode(account);
+      return json(200, {});
+    }
+    if (route === '/verify') {
+      if (!account?.code || account.code !== body.token) return failure(403, 'otp_expired');
+      account.code = undefined;
+      account.confirmed = true;
+      return json(200, sessionOf(account));
+    }
+    if (route === '/user' && init?.method === 'PUT') {
+      const token = new Headers(init.headers).get('authorization')?.replace('Bearer ', '') ?? '';
+      const owner = byToken.get(token);
+      if (!owner) return failure(401, 'bad_jwt');
+      if (body.password.length < 8) return failure(422, 'weak_password');
+      if (owner.password === body.password) return failure(422, 'same_password');
+      owner.password = body.password;
+      return json(200, userOf(owner));
+    }
+    if (route === '/logout') return new Response(null, { status: 204 });
+    throw new Error(`Unexpected request: ${init?.method} ${route}`);
+  };
+
+  return {
+    install: () => {
+      globalThis.fetch = handle as typeof fetch;
+    },
+    addAccount: (email: string, password: string) => {
+      accounts.set(email, { id: `user-${++sequence}`, email, password, confirmed: true });
+    },
+    codeFor: (email: string) => accounts.get(email)?.code,
+    setOnline: (value: boolean) => {
+      online = value;
+    },
+    failNext: (status: number, code: string) => {
+      nextFailure = failure(status, code);
+    },
+  };
+}
