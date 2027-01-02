@@ -16,7 +16,8 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Em andamento:** PR da entrega 5 (`feat/finances`), em revisão. As entregas 6 e 7 já têm código em branches empilhadas nesta ordem: `feat/themes`, `feat/secret-theme`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior. O PR de `develop` para `main` da entrega 3 foi adiado para sair junto com o da 5.
+- **Em andamento:** correção da compilação Android (`fix/android-build`). Depois do merge, abrir o PR de `develop` para `main` com as entregas 3 a 5. As entregas 6 a 8 já têm código em branches empilhadas nesta ordem: `feat/themes`, `feat/secret-theme`, `chore/release-prep`. Cada uma ainda precisa de PR, revisão e merge, depois da anterior.
+- **Bibliotecas de animação:** `react-native-reanimated` e `react-native-worklets` ficam nas versões que o Expo indica (`npx expo install --check`). Versões mais novas, trazidas por dependência indireta, quebram a compilação nativa.
 - **Falta conferir no Android:** nenhuma tela foi vista em emulador ou celular ainda.
 - **Memória do computador:** rode uma tarefa pesada por vez (compilação, emulador ou testes), com `npx jest --maxWorkers=2`. Tudo junto já derrubou a sessão.
 - **Projeto hospedado:** migrations da entrega 1 e configuração de e-mail com SMTP do Brevo aplicadas. O envio real de um código ainda não foi testado por uma pessoa.
