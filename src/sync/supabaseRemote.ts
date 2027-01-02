@@ -14,7 +14,7 @@ const TIMEOUT_MS = 30_000;
 async function withTimeout<T>(task: Promise<T>, limit: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const expired = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new RemoteError('unavailable', 'timeout')), limit);
+    timer = setTimeout(() => reject(new RemoteError('timeout', 'no reply in time')), limit);
   });
   try {
     return await Promise.race([task, expired]);
