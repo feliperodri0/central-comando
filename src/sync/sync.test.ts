@@ -292,7 +292,7 @@ it('diminui o lote quando o envio não cabe no limite de tempo', async () => {
     remote: {
       ...server.remote,
       upsert: async (table, rows) => {
-        if (rows.length > 60) throw new RemoteError('unavailable', 'timeout');
+        if (rows.length > 60) throw new RemoteError('timeout', 'timeout');
         return server.remote.upsert(table, rows);
       },
     },
@@ -300,4 +300,18 @@ it('diminui o lote quando o envio não cabe no limite de tempo', async () => {
   sync.write(Array.from({ length: 150 }, (_, index) => topic(`t${index}`, 'Casa')));
   for (let round = 0; round < 3; round += 1) await sync.syncNow();
   expect(sync.status()).toEqual({ state: 'idle', pending: 0, problems: [] });
+});
+
+it('várias edições sem internet não deixam o envio seguinte mais lento', async () => {
+  const server = createFakeRemote(clock);
+  const { sync } = device(server);
+  server.setOnline(false);
+  for (let index = 0; index < 20; index += 1) {
+    sync.write([topic(`t${index}`, 'Casa')]);
+    await sync.syncNow();
+  }
+  server.setOnline(true);
+  await sync.syncNow();
+  expect(sync.status().pending).toBe(0);
+  expect(server.requests.filter(({ kind }) => kind === 'upsert')).toHaveLength(1);
 });
