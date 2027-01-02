@@ -3,7 +3,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useOrganizer } from '@/data/OrganizerProvider';
-import type { ItemView } from '@/data/organizer';
+import type { ItemView, PageType } from '@/data/organizer';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
@@ -12,6 +12,8 @@ import { formatDue } from '@/ui/dates';
 import { Header } from '@/ui/Header';
 import { IconButton } from '@/ui/IconButton';
 import { SyncNotice } from '@/ui/SyncNotice';
+
+import { POST_STATUSES } from './postStatuses';
 
 export function PageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,10 +28,6 @@ export function PageScreen() {
 
   const items = organizer.items(id);
   const isList = page.type === 'lista';
-  const done = items.filter((item) => item.done).length;
-  const summary = isList
-    ? `${done} de ${items.length} ${items.length === 1 ? 'concluída' : 'concluídas'}`
-    : `${items.length} ${items.length === 1 ? 'anotação' : 'anotações'}`;
   const addItem = () => router.push({ pathname: '/editar/item', params: { pagina: id } });
 
   return (
@@ -56,7 +54,7 @@ export function PageScreen() {
                 />
               </View>
               <AppText weight="light" style={{ color: colors.onHero }}>
-                {summary}
+                {summarize(page.type, items)}
               </AppText>
             </View>
             <View style={styles.side}>
@@ -87,6 +85,15 @@ export function PageScreen() {
   );
 }
 
+function summarize(type: PageType, items: ItemView[]): string {
+  const total = items.length;
+  if (type === 'lista') {
+    return `${items.filter((item) => item.done).length} de ${total} ${total === 1 ? 'concluída' : 'concluídas'}`;
+  }
+  if (type === 'posts') return `${items.filter((item) => item.postStatus !== 'publicado').length} por publicar`;
+  return `${total} ${total === 1 ? 'anotação' : 'anotações'}`;
+}
+
 const Gap = () => <View style={styles.gap} />;
 
 type RowProps = { item: ItemView; checkable: boolean; onToggle: (done: boolean) => void; onEdit: () => void };
@@ -94,7 +101,8 @@ type RowProps = { item: ItemView; checkable: boolean; onToggle: (done: boolean) 
 function Row({ item, checkable, onToggle, onEdit }: RowProps) {
   const { colors } = useTheme();
   const finished = checkable && item.done;
-  const meta = [formatDue(item.dueDate, item.dueTime), item.detail].filter(Boolean).join(' · ');
+  const due = formatDue(item.dueDate, item.dueTime);
+  const status = POST_STATUSES.find(({ value }) => value === item.postStatus)?.label;
   return (
     <View style={[styles.item, { backgroundColor: colors.surface }]}>
       {checkable ? <Checkbox label={`Concluir ${item.title}`} checked={item.done} onChange={onToggle} /> : null}
@@ -102,7 +110,15 @@ function Row({ item, checkable, onToggle, onEdit }: RowProps) {
         <AppText style={finished ? { textDecorationLine: 'line-through', color: colors.muted } : undefined}>
           {item.title}
         </AppText>
-        {meta ? <AppText style={[styles.small, { color: colors.muted }]}>{meta}</AppText> : null}
+        {due ? <AppText style={[styles.small, { color: colors.muted }]}>{due}</AppText> : null}
+        {item.detail ? <AppText style={[styles.small, { color: colors.muted }]}>{item.detail}</AppText> : null}
+        {status ? (
+          <View style={[styles.status, { backgroundColor: colors.selected }]}>
+            <AppText weight="medium" style={[styles.statusText, { color: colors.accent }]}>
+              {status}
+            </AppText>
+          </View>
+        ) : null}
       </View>
       <IconButton icon="edit" label={`Editar ${item.title}`} color={colors.accent} onPress={onEdit} />
     </View>
@@ -123,4 +139,6 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 16, padding: 8, marginHorizontal: 16 },
   itemText: { flex: 1, paddingLeft: 4 },
   small: { fontSize: 14 },
+  status: { alignSelf: 'flex-start', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 2, marginTop: 4 },
+  statusText: { fontSize: 13 },
 });
