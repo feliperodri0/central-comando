@@ -29,6 +29,24 @@ async function signUp(password = PASSWORD) {
   await press('Criar minha conta');
 }
 
+const NEW_PASSWORD = 'senha-nova-1';
+
+async function askForCode() {
+  server.addAccount(EMAIL, PASSWORD);
+  await openApp();
+  await press('Esqueci minha senha');
+  await screen.findByRole('button', { name: 'Enviar código' });
+  await type('E-mail', EMAIL);
+  await press('Enviar código');
+  await screen.findByLabelText('Nova senha');
+}
+
+const save = async (code: string, password: string) => {
+  await type('Código de 6 dígitos', code);
+  await type('Nova senha', password);
+  await press('Salvar nova senha');
+};
+
 beforeEach(async () => {
   server = createFakeAuthServer();
   server.install();
@@ -172,25 +190,31 @@ describe('refazer o cadastro', () => {
   });
 });
 
-describe('recuperar a senha', () => {
-  const NEW_PASSWORD = 'senha-nova-1';
+describe('rede instável depois do código aceito', () => {
+  const OFFLINE = 'Sem conexão. Verifique a internet e tente de novo.';
 
-  async function askForCode() {
-    server.addAccount(EMAIL, PASSWORD);
-    await openApp();
-    await press('Esqueci minha senha');
-    await screen.findByRole('button', { name: 'Enviar código' });
-    await type('E-mail', EMAIL);
-    await press('Enviar código');
-    await screen.findByLabelText('Nova senha');
-  }
+  it.each(['Confirmar', 'Reenviar código'])('no cadastro, tocar em %s conclui a entrada', async (button) => {
+    await signUp();
+    await screen.findByLabelText('Código de 6 dígitos');
+    await type('Código de 6 dígitos', server.codeFor(EMAIL)!);
+    server.loseReply('/user');
+    await press('Confirmar');
+    await screen.findByText(OFFLINE);
+    await press(button);
+    expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+  });
 
-  const save = async (code: string, password: string) => {
-    await type('Código de 6 dígitos', code);
-    await type('Nova senha', password);
+  it('na recuperação, repetir a mesma senha conclui a entrada', async () => {
+    await askForCode();
+    server.loseReply('/user');
+    await save(server.codeFor(EMAIL)!, NEW_PASSWORD);
+    await screen.findByText(OFFLINE);
     await press('Salvar nova senha');
-  };
+    expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+  });
+});
 
+describe('recuperar a senha', () => {
   it('com o código certo, troca a senha e abre o início', async () => {
     await askForCode();
     await save(server.codeFor(EMAIL)!, NEW_PASSWORD);

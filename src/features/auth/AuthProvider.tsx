@@ -1,4 +1,4 @@
-import type { AuthError, SupabaseClient } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type AuthError, type SupabaseClient } from '@supabase/supabase-js';
 import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
@@ -9,6 +9,14 @@ import { messageFor } from './messages';
 export type Account = { id: string; email: string };
 export type Result = { ok: true } | { ok: false; code?: string; message: string };
 type CodeType = 'email' | 'recovery';
+type Verified = {
+  email: string;
+  type: CodeType;
+  client: SupabaseClient;
+  savedPassword?: string;
+  /** Sent without a reply, so the server may or may not have saved it. */
+  unansweredPassword?: string;
+};
 type SignUp = { email: string; password: string; notice?: string };
 
 type Auth = {
@@ -43,9 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [pendingSignUp, setPendingSignUp] = useState<SignUp | null>(null);
   const changed = useRef(false);
   const attempt = useRef(0);
-  const verified = useRef<{ email: string; type: CodeType; client: SupabaseClient; savedPassword?: string } | null>(
-    null,
-  );
+  const verified = useRef<Verified | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -99,6 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (step?.email !== email || step.type !== type) {
         const client = createCodeClient();
         const { error } = await client.auth.verifyOtp({ email, token: code, type });
+        // A confirmed sign-up must never keep a password someone else chose, even if the person leaves now.
+        if (cancelled() && !error && type === 'email') await client.auth.updateUser({ password });
         if (cancelled()) return CANCELLED;
         if (error) return toResult(error);
         step = { email, type, client };
@@ -108,8 +116,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (step.savedPassword !== password) {
         const { error } = await step.client.auth.updateUser({ password });
         if (cancelled()) return CANCELLED;
-        // On sign-up the password is normally the one already saved.
-        if (error && !(type === 'email' && error.code === 'same_password')) return toResult(error);
+        const alreadySaved =
+          error?.code === 'same_password' && (type === 'email' || step.unansweredPassword === password);
+        if (error && !alreadySaved) {
+          step.unansweredPassword = isAuthRetryableFetchError(error) ? password : undefined;
+          return toResult(error);
+        }
         step.savedPassword = password;
       }
 
@@ -151,8 +163,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         pendingSignUp ? enterWithCode('email', pendingSignUp.email, code, pendingSignUp.password) : CANCELLED,
       resendSignUpCode: async () => {
         if (!pendingSignUp) return CANCELLED;
+        const { email, password } = pendingSignUp;
+        // The server sends no code to a confirmed account. All that is left is to finish signing in.
+        if (verified.current?.type === 'email' && verified.current.email === email) {
+          return enterWithCode('email', email, '', password);
+        }
         cancelCode();
-        return toResult((await supabase.auth.resend({ email: pendingSignUp.email, type: 'signup' })).error);
+        return toResult((await supabase.auth.resend({ email, type: 'signup' })).error);
       },
       requestPasswordReset: async (email) => {
         cancelCode();

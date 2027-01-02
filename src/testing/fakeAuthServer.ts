@@ -11,6 +11,7 @@ export function createFakeAuthServer() {
   const accounts = new Map<string, Account>();
   const byToken = new Map<string, Account>();
   let online = true;
+  let lostReply: string | undefined;
   let paused: Promise<void> = Promise.resolve();
   let sequence = 0;
 
@@ -45,6 +46,15 @@ export function createFakeAuthServer() {
   const handle = async (input: RequestInfo | URL, init?: RequestInit) => {
     await paused;
     if (!online) throw new TypeError('Network request failed');
+    const reply = await respond(input, init);
+    if (new URL(String(input)).pathname.endsWith(lostReply ?? ' ')) {
+      lostReply = undefined;
+      throw new TypeError('Network request failed');
+    }
+    return reply;
+  };
+
+  const respond = async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     const route = url.pathname.replace('/auth/v1', '');
     const body = init?.body ? JSON.parse(String(init.body)) : {};
@@ -69,7 +79,7 @@ export function createFakeAuthServer() {
       return json(200, userOf(pending));
     }
     if (route === '/resend' || route === '/recover') {
-      if (account) sendCode(account, route === '/recover' ? 'recovery' : 'email');
+      if (account && (route === '/recover' || !account.confirmed)) sendCode(account, route === '/recover' ? 'recovery' : 'email');
       return json(200, {});
     }
     if (route === '/verify') {
@@ -101,6 +111,10 @@ export function createFakeAuthServer() {
     codeFor: (email: string) => accounts.get(email)?.code?.value,
     setOnline: (value: boolean) => {
       online = value;
+    },
+    /** The next request to this route is processed, but its reply never arrives. */
+    loseReply: (route: string) => {
+      lostReply = route;
     },
     /** Holds every request until the returned function is called. */
     pause: () => {
