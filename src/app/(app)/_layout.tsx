@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 
 import { OrganizerProvider, useOrganizer } from '@/data/OrganizerProvider';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -21,11 +21,14 @@ export default function AppLayout() {
 
 function Screens() {
   const { colors } = useTheme();
-  const nameMissing = useOrganizer().organizer.profile()?.name === '';
+  // Asking while a form is open would throw away what the person is writing.
+  const writing = usePathname().startsWith('/editar/');
+  const askName = useOrganizer().organizer.profile()?.name === '' && !writing;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-      <Stack.Protected guard={!nameMissing}>
+      <Stack.Protected guard={!askName}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="pagina/[id]" />
         <Stack.Screen
           name="menu"
           options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
@@ -36,7 +39,7 @@ function Screens() {
         <Stack.Screen name="editar/pagina" options={{ presentation: 'modal' }} />
         <Stack.Screen name="editar/item" options={{ presentation: 'modal' }} />
       </Stack.Protected>
-      <Stack.Protected guard={nameMissing}>
+      <Stack.Protected guard={askName}>
         <Stack.Screen name="nome" />
       </Stack.Protected>
     </Stack>

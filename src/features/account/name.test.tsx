@@ -84,3 +84,38 @@ it('o nome pode ser trocado em Conta, mesmo sem internet', async () => {
   await act(async () => fakeDevice.setOnline(true));
   await waitFor(() => expect(nameOnServer()).toBe('Aninha'));
 });
+
+describe('quando a conta sem nome chega com o app em uso', () => {
+  const AT = '2027-01-01T00:00:00Z';
+  const blankProfileArrives = async () => {
+    profile('');
+    await act(async () => fakeDevice.setOnline(true));
+  };
+
+  beforeEach(() => {
+    fakeDevice.server.edit('topics', { id: 't1', name: 'Rotina', edited_at: AT });
+    fakeDevice.server.edit('pages', { id: 'p1', topic_id: 't1', name: 'Meu dia', type: 'lista', edited_at: AT });
+  });
+
+  it('pergunta o nome mesmo com uma página aberta', async () => {
+    await openApp();
+    await press('Rotina: 0 de 0 tarefas feitas');
+    await screen.findByRole('button', { name: 'Adicionar item' });
+    await blankProfileArrives();
+    await type(LABEL, 'Ana');
+    await press('Começar');
+    expect(await greeting('Ana')).toBeTruthy();
+  });
+
+  it('espera a pessoa salvar o que está escrevendo', async () => {
+    await openApp();
+    await press('Rotina: 0 de 0 tarefas feitas');
+    await press('Adicionar item');
+    await type('Título', 'Ler');
+    await blankProfileArrives();
+    expect((await screen.findByLabelText('Título')).props.value).toBe('Ler');
+    await press('Salvar');
+    expect(await screen.findByText(QUESTION)).toBeTruthy();
+    expect([...fakeDevice.server.requests].some(({ kind, table }) => kind === 'upsert' && table === 'items')).toBe(true);
+  });
+});

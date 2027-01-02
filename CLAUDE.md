@@ -101,6 +101,7 @@ Lembretes, categorias e dados compartilhados.
 - O acesso ao SQLite é pela interface `Database`, para os testes usarem o SQLite do Node.
 - Cada conversa com o servidor de dados tem limite de 30 segundos, porque o React Native não impõe nenhum e uma conexão morta travaria a sincronização.
 - Cada edição grava o dado e a entrada da fila na mesma transação.
+- Toda rota nova de `(app)` é declarada no primeiro `Stack.Protected` de `src/app/(app)/_layout.tsx`. Rota não declarada escapa da pergunta do nome e prende a pessoa nela.
 - Excluir é marcar `deleted_at`, também nos filhos.
 - O perfil usa o id da conta e nasce no servidor com nome vazio e `edited_at` de 1970, para qualquer nome digitado vencer. Linha ausente no aparelho quer dizer "ainda não sei", e não "sem nome".
 - Toda tabela do schema `public` tem RLS por `auth.uid()` e teste pgTAP de isolamento entre contas. O schema `private` não é acessível aos papéis da API.
