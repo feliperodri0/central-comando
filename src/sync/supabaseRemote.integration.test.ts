@@ -5,8 +5,10 @@ import { createClient } from '@supabase/supabase-js';
 import { openTestDatabase } from '@/testing/memoryDatabase';
 import { nodeFetch } from '@/testing/nodeFetch';
 
-import { createSupabaseRemote } from './supabaseRemote';
+import type * as SupabaseRemote from './supabaseRemote';
 import { createSync } from './sync';
+
+const { createSupabaseRemote } = jest.requireActual<typeof SupabaseRemote>('./supabaseRemote');
 
 /** Runs only with LOCAL_SUPABASE_KEY set, against `npx supabase start`. See the README. */
 const key = process.env.LOCAL_SUPABASE_KEY;

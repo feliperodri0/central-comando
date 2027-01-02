@@ -3,7 +3,7 @@ import { renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { SESSION_KEY } from '@/lib/supabase';
 import { createFakeAuthServer } from '@/testing/fakeAuthServer';
-import { expiredSession } from '@/testing/expiredSession';
+import { expiredSession } from '@/testing/savedSession';
 
 it('volta ao login quando o servidor recusa o acesso salvo', async () => {
   const server = createFakeAuthServer();

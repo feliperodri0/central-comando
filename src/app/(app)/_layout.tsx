@@ -1,5 +1,23 @@
 import { Stack } from 'expo-router';
 
+import { OrganizerProvider } from '@/data/OrganizerProvider';
+import { useAuth } from '@/features/auth/AuthProvider';
+
+export const unstable_settings = { anchor: 'index' };
+
 export default function AppLayout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const { account } = useAuth();
+  if (!account) return null;
+  return (
+    <OrganizerProvider key={account.id} accountId={account.id}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="menu" options={{ presentation: 'transparentModal', animation: 'fade' }} />
+        <Stack.Screen name="conta" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="editar/topico" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="editar/pagina" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="editar/item" options={{ presentation: 'modal' }} />
+      </Stack>
+    </OrganizerProvider>
+  );
 }
