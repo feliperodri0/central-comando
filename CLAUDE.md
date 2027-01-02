@@ -24,15 +24,13 @@ O que um agente sem o histórico da conversa precisa para continuar. Atualize ao
 - **Conferido no emulador (Android, Supabase local, código até a entrega 7):** cadastro com código, recuperação de senha, início, menu, listas, edição em modo avião e envio ao voltar a rede, notas, posts, finanças, temas, tema secreto com as imagens e reabertura sem internet. Falta ver o APK de release em um celular.
 - **Emulador com 2 GB:** o Android pode fechar o app por falta de memória (`LOW_MEMORY` em `dumpsys activity exit-info`). Não é falha do app.
 - **Memória do computador:** rode uma tarefa pesada por vez (compilação, emulador ou testes), com `npx jest --maxWorkers=2`. Tudo junto já derrubou a sessão.
-- **Projeto hospedado:** migrations da entrega 1 e configuração de e-mail com SMTP do Brevo aplicadas. O envio real de um código ainda não foi testado por uma pessoa.
+- **Projeto hospedado:** migrations da entrega 1 e configuração aplicadas: e-mail com SMTP do Brevo e regra de senha forte. Falta a migration do perfil (entrega 10), a aplicar logo depois do merge. O envio real de um código ainda não foi testado por uma pessoa.
 - **Autonomia:** o usuário pediu trabalho contínuo até a entrega 8. Decisão sem resposta dele: siga a especificação e o protótipo, escolha a opção mais fácil de reverter e registre aqui em "Decisões para o usuário confirmar".
 - **Protótipo de referência:** artifact "Vida da Vitória", prancheta `project/V6.dc.html` (slug `ea6e27de-1423-4e6f-a8e0-58c4ed2ba964`).
 - **Chave de assinatura:** já gerada, com cópia local do usuário fora do repositório. Secrets do GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_ALIAS`. Usados em `deploy.yml`, que falha se o APK sair com a chave de teste.
 
 ### Decisões para o usuário confirmar
 
-- A saudação do início não usa nome ("Boa tarde"), porque o cadastro não pede nome. No protótipo aparecia "Vitória".
-- O cabeçalho mostra "CENTRAL", no lugar de "VITÓRIA" do protótipo.
 - A tela Conta, aberta pelo menu, reúne e-mail, situação da sincronização e Sair. Não existia no protótipo.
 - Os itens de uma página aparecem por data e horário, com os sem data no fim.
 - O resumo de um tópico com páginas de tipos diferentes segue o protótipo: finanças, depois listas, posts e anotações. O saldo mostrado é o do mês atual.
@@ -56,6 +54,7 @@ Compacte entre etapas, nunca no meio de uma correção. A skill `handoff` só po
 
 - Individuais, com e-mail e senha (mínimo de 8 caracteres, com maiúscula, minúscula e número). A regra vale ao criar ou trocar a senha, não ao entrar. Cada pessoa só vê os próprios dados.
 - Código de 6 dígitos por e-mail confirma o cadastro e recupera a senha.
+- No primeiro uso, a pessoa diz como quer ser chamada (até 30 caracteres). O nome é da conta, aparece na saudação e no topo, e pode ser trocado em Conta, mesmo sem internet. Enquanto o aparelho não sabe se a conta já tem nome, o app abre sem perguntar.
 - Conta nova recebe Rotina, Estudos e Finanças, todos editáveis. Só Rotina e Estudos vêm com itens de exemplo.
 - Sair da conta apaga os dados locais e avisa antes se houver algo por enviar.
 
@@ -102,7 +101,9 @@ Lembretes, categorias e dados compartilhados.
 - O acesso ao SQLite é pela interface `Database`, para os testes usarem o SQLite do Node.
 - Cada conversa com o servidor de dados tem limite de 30 segundos, porque o React Native não impõe nenhum e uma conexão morta travaria a sincronização.
 - Cada edição grava o dado e a entrada da fila na mesma transação.
+- Toda rota nova de `(app)` é declarada no primeiro `Stack.Protected` de `src/app/(app)/_layout.tsx`. Rota não declarada escapa da pergunta do nome e prende a pessoa nela.
 - Excluir é marcar `deleted_at`, também nos filhos.
+- O perfil usa o id da conta e nasce no servidor com nome vazio e `edited_at` de 1970, para qualquer nome digitado vencer. Linha ausente no aparelho quer dizer "ainda não sei", e não "sem nome".
 - Toda tabela do schema `public` tem RLS por `auth.uid()` e teste pgTAP de isolamento entre contas. O schema `private` não é acessível aos papéis da API.
 - Migration já aplicada no projeto hospedado é imutável: corrija com uma nova.
 - Desenvolva e teste no Supabase local. Depois do merge, aplique no hospedado, conferindo a simulação antes. Se algo puder apagar dados, pergunte ao usuário.
@@ -134,7 +135,7 @@ Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, q
 | 7 | `feat/secret-theme` | Desbloqueio, imagens e imagem do tópico | Concluída |
 | 8 | `chore/release-prep` | Ícone, `versionCode` automático, keystore próprio | Concluída |
 | 9 | `feat/strong-password` | Senha forte no cadastro e na recuperação | Concluída |
-| 10 | `feat/person-name` | Perfil com o nome da pessoa, pergunta no primeiro uso e saudação | A fazer |
+| 10 | `feat/person-name` | Perfil com o nome da pessoa, pergunta no primeiro uso e saudação | Concluída |
 | 11 | `feat/header-and-menu` | Paleta e claro/escuro no topo, rodapé do menu e Configurações | A fazer |
 
 ## Fluxo de trabalho

@@ -53,6 +53,17 @@ describe('enviar', () => {
     expect(sync.status().pending).toBe(0);
   });
 
+  it('o nome digitado vence o perfil vazio, mesmo com o relógio do aparelho atrasado', async () => {
+    const server = createFakeRemote(() => NOW);
+    server.edit('profiles', { id: 'u1', name: '', edited_at: '1970-01-01T00:00:00Z' });
+    now = NOW - 86_400_000;
+    const { db, sync } = device(server);
+    sync.write([{ table: 'profiles', id: 'u1', values: { name: 'Ana' } }]);
+    await sync.syncNow();
+    expect(server.row('profiles', 'u1')?.name).toBe('Ana');
+    expect(db.all('select name from profiles')).toEqual([{ name: 'Ana' }]);
+  });
+
   it('sem internet mantém a fila, mesmo depois de fechar o app', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'sync-'));
     const server = createFakeRemote(clock);

@@ -28,7 +28,8 @@ function open(accountId: string) {
     sync.write(changes);
     sync.syncNow();
   };
-  return { organizer: createOrganizer({ db, sync: { write }, newId: randomUUID, today: () => toDateKey(new Date()) }), sync };
+  const today = () => toDateKey(new Date());
+  return { organizer: createOrganizer({ db, sync: { write }, accountId, newId: randomUUID, today }), sync };
 }
 
 /** Opens the data of one account. Give it a `key` with the account so it never outlives a change of account. */

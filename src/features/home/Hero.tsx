@@ -12,11 +12,15 @@ const FLOWERS = [
   [128, 68, 5], [114, 74, 3], [104, 18, 5], [96, 28, 4], [108, 34, 4], [84, 46, 3],
 ] as const;
 
-export function Hero({ now }: { now: Date }) {
-  return useSecretTheme().active ? <SecretHero now={now} /> : <ClassicHero now={now} />;
+const greetingFor = (now: Date, name?: string) => (name ? `${greeting(now)}, ${name}` : greeting(now));
+
+type Props = { now: Date; /** Missing until the account has one. */ name?: string };
+
+export function Hero({ now, name }: Props) {
+  return useSecretTheme().active ? <SecretHero now={now} name={name} /> : <ClassicHero now={now} name={name} />;
 }
 
-function SecretHero({ now }: { now: Date }) {
+function SecretHero({ now, name }: Props) {
   const { colors, mode, shape } = useTheme();
   const { sun, greeting: greetingColor } = secretInk[mode];
   return (
@@ -25,15 +29,24 @@ function SecretHero({ now }: { now: Date }) {
       <AppText weight="medium" style={[styles.date, { color: colors.onHero }]}>
         {dayAndMonth(now).toUpperCase()}
       </AppText>
-      <AppText accessibilityRole="header" weight="medium" style={[styles.title, { color: greetingColor }]}>
+      <AppText
+        accessibilityRole="header"
+        accessibilityLabel={greetingFor(now, name)}
+        weight="medium"
+        style={[styles.title, { color: name ? colors.onHero : greetingColor }]}>
         {greeting(now)}
+        {name ? (
+          <AppText weight="medium" style={[styles.title, { color: greetingColor }]}>
+            {`,\n${name}`}
+          </AppText>
+        ) : null}
       </AppText>
       <AppText style={{ color: colors.onHero }}>Sua vida organizada,{'\n'}no seu ritmo.</AppText>
     </View>
   );
 }
 
-function ClassicHero({ now }: { now: Date }) {
+function ClassicHero({ now, name }: Props) {
   const { colors } = useTheme();
   return (
     <View style={[styles.hero, { backgroundColor: colors.heroSide }]}>
@@ -64,8 +77,12 @@ function ClassicHero({ now }: { now: Date }) {
       </View>
       <View style={styles.text}>
         <AppText style={[styles.date, { color: colors.onHero }]}>{dayAndMonth(now).toUpperCase()}</AppText>
-        <AppText accessibilityRole="header" weight="light" style={[styles.title, { color: colors.onHero }]}>
-          {greeting(now)}
+        <AppText
+          accessibilityRole="header"
+          accessibilityLabel={greetingFor(now, name)}
+          weight="light"
+          style={[styles.title, { color: colors.onHero }]}>
+          {name ? `${greeting(now)},\n${name}` : greeting(now)}
         </AppText>
         <AppText weight="light" style={{ color: colors.onHero }}>
           Sua vida organizada,{'\n'}no seu ritmo.

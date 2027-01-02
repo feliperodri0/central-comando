@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { useOrganizer } from '@/data/OrganizerProvider';
@@ -9,7 +10,9 @@ import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { FormScreen } from '@/ui/FormScreen';
 
-const KIND = { topics: 'Tópico', pages: 'Página', items: 'Item' } as const;
+import { NameField } from './NameField';
+
+const KIND = { topics: 'Tópico', pages: 'Página', items: 'Item', profiles: 'Nome' } as const;
 
 export function AccountScreen() {
   const { account, signOut } = useAuth();
@@ -17,6 +20,15 @@ export function AccountScreen() {
   const { colors } = useTheme();
   const { forget } = useSecretTheme();
   const { pending, problems, state } = status;
+  const [name, setName] = useState(() => organizer.profile()?.name ?? '');
+  const [error, setError] = useState<string>();
+  const [saved, setSaved] = useState(false);
+
+  const saveName = () => {
+    const result = organizer.saveName(name);
+    setError(result.ok ? undefined : result.message);
+    setSaved(result.ok);
+  };
 
   const leave = async () => {
     sync.clear();
@@ -37,8 +49,12 @@ export function AccountScreen() {
   };
 
   const nameOf = ({ table, id }: Problem) => {
-    const label =
-      table === 'topics' ? organizer.topic(id)?.name : table === 'pages' ? organizer.page(id)?.name : organizer.item(id)?.title;
+    const label = {
+      topics: () => organizer.topic(id)?.name,
+      pages: () => organizer.page(id)?.name,
+      items: () => organizer.item(id)?.title,
+      profiles: () => organizer.profile()?.name,
+    }[table]();
     return `${KIND[table]}: ${label ?? 'excluído'}`;
   };
 
@@ -52,7 +68,16 @@ export function AccountScreen() {
         : `${pending === 1 ? '1 mudança pendente' : `${pending} mudanças pendentes`} neste aparelho.`;
 
   return (
-    <FormScreen title="Conta">
+    <FormScreen title="Conta" error={error}>
+      <NameField
+        value={name}
+        onChangeText={(text) => {
+          setName(text);
+          setSaved(false);
+        }}
+      />
+      <Button label="Salvar nome" onPress={saveName} />
+      {saved ? <AppText accessibilityLiveRegion="polite">Nome salvo.</AppText> : null}
       <View>
         <AppText style={{ color: colors.muted }}>Você entrou como</AppText>
         <AppText weight="medium">{account?.email}</AppText>

@@ -10,7 +10,7 @@ function setup() {
   const db = openTestDatabase();
   const server = createFakeRemote(() => time);
   const sync = createSync({ db, remote: server.remote, now: () => (time += 1000) });
-  const organizer = createOrganizer({ db, sync, newId: () => `id-${++sequence}`, today: () => '2027-01-10' });
+  const organizer = createOrganizer({ db, sync, accountId: 'user-1', newId: () => `id-${++sequence}`, today: () => '2027-01-10' });
   const must = (result: ReturnType<typeof organizer.saveTopic>) => {
     if (!result.ok) throw new Error(result.message);
     return result.id;
@@ -19,6 +19,36 @@ function setup() {
 }
 
 const ITEM = { title: 'Café', detail: '', dueDate: null, dueTime: null };
+
+describe('perfil', () => {
+  const blank = { id: 'user-1', name: '', edited_at: '1970-01-01T00:00:00Z' };
+
+  it('é desconhecido até chegar do servidor, e então vem sem nome', async () => {
+    const { organizer, sync, server } = setup();
+    expect(organizer.profile()).toBeNull();
+    server.edit('profiles', blank);
+    await sync.syncNow();
+    expect(organizer.profile()).toEqual({ name: '' });
+  });
+
+  it('guarda o nome sem espaços sobrando e o envia', async () => {
+    const { organizer, sync, server } = setup();
+    server.edit('profiles', blank);
+    expect(organizer.saveName('  Maria Clara ').ok).toBe(true);
+    expect(organizer.profile()).toEqual({ name: 'Maria Clara' });
+    await sync.syncNow();
+    expect(server.row('profiles', 'user-1')?.name).toBe('Maria Clara');
+    expect(organizer.profile()).toEqual({ name: 'Maria Clara' });
+  });
+
+  it('exige um nome de até 30 caracteres', () => {
+    const { organizer } = setup();
+    expect(organizer.saveName('   ')).toEqual({ ok: false, message: 'Digite seu nome ou apelido.' });
+    expect(organizer.saveName('a'.repeat(31))).toEqual({ ok: false, message: 'Use até 30 caracteres no nome.' });
+    expect(organizer.profile()).toBeNull();
+    expect(organizer.saveName('a'.repeat(30)).ok).toBe(true);
+  });
+});
 
 describe('tópicos e páginas', () => {
   it('aparecem na ordem em que foram criados', () => {

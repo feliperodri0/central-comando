@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useOrganizer } from '@/data/OrganizerProvider';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { AppText } from './AppText';
@@ -13,6 +14,7 @@ export function Header({ addLabel, onAdd, pageId }: Props) {
   const router = useRouter();
   const { colors, shape } = useTheme();
   const insets = useSafeAreaInsets();
+  const firstName = useOrganizer().organizer.profile()?.name.split(/\s+/)[0];
   return (
     <View
       style={[
@@ -22,7 +24,7 @@ export function Header({ addLabel, onAdd, pageId }: Props) {
       ]}>
       <IconButton icon="menu" label="Abrir menu" onPress={() => router.push({ pathname: '/menu', params: pageId ? { pagina: pageId } : {} })} />
       <AppText weight="medium" numberOfLines={1} style={styles.brand}>
-        CENTRAL
+        {firstName ? firstName.toUpperCase() : 'CENTRAL'}
       </AppText>
       {addLabel && onAdd ? (
         <IconButton icon="add" label={addLabel} onPress={onAdd} kind="filled" />
@@ -41,6 +43,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingBottom: 8,
   },
-  brand: { letterSpacing: 6 },
+  brand: { flex: 1, letterSpacing: 6, textAlign: 'center', paddingHorizontal: 8 },
   spacer: { width: 44 },
 });

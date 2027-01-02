@@ -59,6 +59,13 @@ async function createAccount() {
       'Finanças',
     ]);
 
+    const [profile] = a.db.all<{ id: string; name: string }>('select id, name from profiles');
+    expect(profile.name).toBe('');
+    a.sync.write([{ table: 'profiles', id: profile.id, values: { name: 'Ana' } }]);
+    await a.sync.syncNow();
+    await b.sync.syncNow();
+    expect(b.db.all('select name from profiles')).toEqual([{ name: 'Ana' }]);
+
     const [topic, page] = [randomUUID(), randomUUID()];
     const items = Array.from({ length: 620 }, (_, n) => ({
       table: 'items' as const,

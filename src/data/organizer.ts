@@ -48,6 +48,7 @@ export type ItemInput = {
   flow?: Flow;
 };
 
+export const NAME_LENGTH = 30;
 const NAME_LIMIT = 80;
 const TITLE_LIMIT = 200;
 const DETAIL_LIMIT = 10_000;
@@ -67,10 +68,10 @@ const checkLabel = (label: string, limit: number): string | null => {
   return label.length > limit ? `Use até ${limit} caracteres no nome.` : null;
 };
 
-type Options = { db: Database; sync: Pick<Sync, 'write'>; newId: () => string; today: () => string };
+type Options = { db: Database; sync: Pick<Sync, 'write'>; accountId: string; newId: () => string; today: () => string };
 
 /** Everything the screens read and change. Reads only see what was not deleted. */
-export function createOrganizer({ db, sync, newId, today }: Options) {
+export function createOrganizer({ db, sync, accountId, newId, today }: Options) {
   const nextPosition = (table: 'topics' | 'pages') =>
     db.all<{ next: number }>(`select coalesce(max(position), -1) + 1 as next from ${table}`)[0].next;
 
@@ -165,6 +166,17 @@ export function createOrganizer({ db, sync, newId, today }: Options) {
   };
 
   return {
+    /** Null until the account's profile reaches this device. A blank name was never given. */
+    profile: (): { name: string } | null =>
+      db.all<{ name: string }>('select name from profiles where id = ?', [accountId])[0] ?? null,
+    saveName: (name: string): Saved => {
+      const label = name.trim();
+      if (!label) return refuse('Digite seu nome ou apelido.');
+      if (label.length > NAME_LENGTH) return refuse(`Use até ${NAME_LENGTH} caracteres no nome.`);
+      sync.write([{ table: 'profiles', id: accountId, values: { name: label } }]);
+      return { ok: true, id: accountId };
+    },
+
     topics,
     page,
     topic,

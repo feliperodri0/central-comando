@@ -30,7 +30,7 @@ export function HomeScreen() {
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       <Header addLabel="Novo tópico" onAdd={() => router.push('/editar/topico')} />
       <ScrollView>
-        <Hero now={new Date()} />
+        <Hero now={new Date()} name={organizer.profile()?.name} />
         <View style={styles.content}>
           <SyncNotice />
           <View style={styles.section}>

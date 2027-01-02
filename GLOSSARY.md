@@ -28,6 +28,10 @@ _Evitar_: publicação, conteúdo
 Os tópicos, as páginas e os itens de exemplo que uma conta nova recebe.
 _Evitar_: seed, template
 
+**Perfil**:
+O que o aplicativo sabe sobre a pessoa da conta: o nome ou apelido com que ela quer ser chamada. Há um por conta, e ele começa sem nome.
+_Evitar_: usuário, cadastro
+
 ## Aparência
 
 **Tema**:
