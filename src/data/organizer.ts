@@ -241,9 +241,14 @@ export function createOrganizer({ db, sync, newId, today }: Options) {
       if (item(id)) sync.write([{ table: 'items', id, values: { done } }]);
     },
 
-    deleteItem: (id: string) => sync.write([{ table: 'items', id, deleted: true }]),
-    deletePage: (id: string) => sync.write(pageDeletion(id)),
+    deleteItem: (id: string) => {
+      if (item(id)) sync.write([{ table: 'items', id, deleted: true }]);
+    },
+    deletePage: (id: string) => {
+      if (page(id)) sync.write(pageDeletion(id));
+    },
     deleteTopic: (id: string) => {
+      if (!topic(id)) return;
       const pages = db.all<{ id: string }>('select id from pages where topic_id = ? and deleted_at is null', [id]);
       sync.write([...pages.flatMap((child) => pageDeletion(child.id)), { table: 'topics', id, deleted: true }]);
     },
