@@ -10,6 +10,7 @@ import { Choice } from '@/ui/Choice';
 import { DeleteButton } from '@/ui/DeleteButton';
 import { Field } from '@/ui/Field';
 import { FormScreen } from '@/ui/FormScreen';
+import { useSaveOnce } from '@/ui/useSaveOnce';
 
 const TYPES = [
   { value: 'lista', label: 'Lista de tarefas' },
@@ -30,12 +31,13 @@ export function PageForm() {
   const [error, setError] = useState<string>();
   const typeLocked = id !== undefined && organizer.hasItems(id);
 
-  const save = () => {
+  const save = useSaveOnce(() => {
     const result = organizer.savePage({ id, topicId, name, type });
-    if (!result.ok) return setError(result.message);
-    if (id) router.back();
+    if (!result.ok) setError(result.message);
+    else if (id) router.back();
     else router.replace({ pathname: '/pagina/[id]', params: { id: result.id } });
-  };
+    return result.ok;
+  });
 
   return (
     <FormScreen title={id ? 'Editar página' : 'Nova página'} error={error}>

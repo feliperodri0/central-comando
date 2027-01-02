@@ -8,11 +8,30 @@ type Reply = { data: unknown; error: { message: string } | null; status: number 
 /** Statuses that say nothing about the data: no network, expired access, timeout, rate limit. */
 const TEMPORARY = [0, 401, 408, 429];
 
+const TIMEOUT_MS = 30_000;
+
+/** React Native sets no time limit, and a dead connection would hold the sync forever. */
+async function withTimeout<T>(task: Promise<T>, limit: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new RemoteError('unavailable', 'timeout')), limit);
+  });
+  try {
+    return await Promise.race([task, expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const columnsOf = (table: Table) =>
   ['id', ...Object.keys(COLUMNS[table]), 'edited_at', 'deleted_at', 'server_updated_at'].join(',');
 
-export function createSupabaseRemote(client: SupabaseClient, isOnline: () => Promise<boolean>): Remote {
-  const request = async <Row>(send: () => PromiseLike<Reply>): Promise<Row[]> => {
+export function createSupabaseRemote(
+  client: SupabaseClient,
+  isOnline: () => Promise<boolean>,
+  timeout = TIMEOUT_MS,
+): Remote {
+  const attempt = async <Row>(send: () => PromiseLike<Reply>): Promise<Row[]> => {
     // Without this check an expired session would be retried for up to 30 seconds.
     if (!(await isOnline())) throw new RemoteError('unavailable', 'offline');
     let reply: Reply;
@@ -27,6 +46,7 @@ export function createSupabaseRemote(client: SupabaseClient, isOnline: () => Pro
     }
     return (reply.data ?? []) as Row[];
   };
+  const request = <Row>(send: () => PromiseLike<Reply>) => withTimeout(attempt<Row>(send), timeout);
 
   return {
     upsert: (table, rows) =>
