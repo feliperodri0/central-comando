@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,14 +10,6 @@ export function HomeScreen() {
   const { account, signOut } = useAuth();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const [leaving, setLeaving] = useState(false);
-
-  const leave = async () => {
-    setLeaving(true);
-    await signOut();
-    setLeaving(false);
-  };
-
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
       <View style={[styles.hero, { backgroundColor: colors.hero, paddingTop: insets.top + 48 }]}>
@@ -32,7 +23,7 @@ export function HomeScreen() {
       <View style={styles.content}>
         <AppText style={{ color: colors.muted }}>Você entrou como</AppText>
         <AppText weight="medium">{account?.email}</AppText>
-        <Button label="Sair" kind="link" onPress={leave} busy={leaving} />
+        <Button label="Sair" kind="link" onPress={signOut} />
       </View>
     </View>
   );

@@ -5,12 +5,12 @@ import { Button } from '@/ui/Button';
 import { Field } from '@/ui/Field';
 
 import { EmailField } from './AuthFields';
-import { normalizeEmail, useAuth } from './AuthProvider';
+import { useAuth } from './AuthProvider';
 import { AuthScreen } from './AuthScreen';
 import { useSubmit } from './useSubmit';
 
 export function SignInScreen() {
-  const { signIn, resendSignUpCode } = useAuth();
+  const { signIn } = useAuth();
   const router = useRouter();
   const { busy, error, setError, submit } = useSubmit();
   const [email, setEmail] = useState('');
@@ -21,8 +21,7 @@ export function SignInScreen() {
     const result = await submit(() => signIn(email, password));
     if (!result.ok && result.code === 'email_not_confirmed') {
       setError(undefined);
-      await resendSignUpCode(email);
-      router.push({ pathname: '/confirmar', params: { email: normalizeEmail(email) } });
+      router.push('/confirmar');
     }
   };
 

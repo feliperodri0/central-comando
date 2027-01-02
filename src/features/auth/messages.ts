@@ -1,5 +1,7 @@
 import { isAuthRetryableFetchError, type AuthError } from '@supabase/supabase-js';
 
+export const UNEXPECTED = 'Algo deu errado. Tente de novo.';
+
 const MESSAGES: Record<string, string> = {
   invalid_credentials: 'E-mail ou senha incorretos.',
   otp_expired: 'Código incorreto ou vencido. Confira o e-mail ou peça outro.',
@@ -10,10 +12,10 @@ const MESSAGES: Record<string, string> = {
   over_email_send_rate_limit: 'Muitos pedidos seguidos. Espere um pouco e tente de novo.',
   over_request_rate_limit: 'Muitos pedidos seguidos. Espere um pouco e tente de novo.',
   email_address_invalid: 'Confira o e-mail digitado.',
-  validation_failed: 'Confira o e-mail digitado.',
+  validation_failed: 'Confira os dados digitados.',
 };
 
 export function messageFor(error: AuthError): string {
   if (isAuthRetryableFetchError(error)) return 'Sem conexão. Verifique a internet e tente de novo.';
-  return MESSAGES[error.code ?? ''] ?? 'Algo deu errado. Tente de novo.';
+  return MESSAGES[error.code ?? ''] ?? UNEXPECTED;
 }

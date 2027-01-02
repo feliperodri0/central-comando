@@ -1,15 +1,16 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { Button } from '@/ui/Button';
 
 import { CODE_LENGTH, CodeField, EmailField, NewPasswordField } from './AuthFields';
 import { useAuth } from './AuthProvider';
 import { AuthScreen } from './AuthScreen';
+import { useCancelOnLeave } from './useCancelOnLeave';
 import { useSubmit } from './useSubmit';
 
 export function RecoverScreen() {
-  const { requestPasswordReset, resetPassword, cancelPasswordReset } = useAuth();
+  const { requestPasswordReset, resetPassword, cancelCode } = useAuth();
   const router = useRouter();
   const { busy, error, setError, submit } = useSubmit();
   const [sent, setSent] = useState(false);
@@ -17,16 +18,7 @@ export function RecoverScreen() {
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
 
-  const cancel = useRef(cancelPasswordReset);
-  useEffect(() => {
-    cancel.current = cancelPasswordReset;
-  }, [cancelPasswordReset]);
-  useEffect(
-    () => () => {
-      cancel.current();
-    },
-    [],
-  );
+  useCancelOnLeave(cancelCode);
 
   const send = async () => {
     if (!email.trim()) return setError('Preencha o e-mail.');

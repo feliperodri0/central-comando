@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/ui/Button';
 
 import { EmailField, NewPasswordField } from './AuthFields';
-import { normalizeEmail, useAuth } from './AuthProvider';
+import { useAuth } from './AuthProvider';
 import { AuthScreen } from './AuthScreen';
 import { useSubmit } from './useSubmit';
 
@@ -18,7 +18,7 @@ export function SignUpScreen() {
   const create = async () => {
     if (!email.trim() || !password) return setError('Preencha o e-mail e a senha.');
     const result = await submit(() => signUp(email, password));
-    if (result.ok) router.push({ pathname: '/confirmar', params: { email: normalizeEmail(email) } });
+    if (result.ok) router.push('/confirmar');
   };
 
   return (

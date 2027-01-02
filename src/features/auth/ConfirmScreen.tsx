@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { useTheme } from '@/theme/useTheme';
@@ -8,31 +8,34 @@ import { Button } from '@/ui/Button';
 import { CODE_LENGTH, CodeField } from './AuthFields';
 import { useAuth } from './AuthProvider';
 import { AuthScreen } from './AuthScreen';
+import { useCancelOnLeave } from './useCancelOnLeave';
 import { useSubmit } from './useSubmit';
 
 export function ConfirmScreen() {
-  const { email = '' } = useLocalSearchParams<{ email: string }>();
-  const { confirmSignUp, resendSignUpCode } = useAuth();
+  const { pendingSignUp, confirmSignUp, resendSignUpCode, cancelCode } = useAuth();
   const router = useRouter();
   const { colors } = useTheme();
-  const { busy, error, setError, submit } = useSubmit();
+  const { busy, error, setError, submit } = useSubmit(pendingSignUp?.notice);
   const [code, setCode] = useState('');
   const [resent, setResent] = useState(false);
+
+  useCancelOnLeave(cancelCode);
 
   const confirm = () => {
     if (code.length < CODE_LENGTH) return setError('Digite os 6 números do código.');
     setResent(false);
-    submit(() => confirmSignUp(email, code));
+    submit(() => confirmSignUp(code));
   };
 
   const resend = async () => {
     setResent(false);
-    const result = await submit(() => resendSignUpCode(email));
+    const result = await submit(resendSignUpCode);
     setResent(result.ok);
   };
 
+  if (!pendingSignUp) return <Redirect href="/entrar" />;
   return (
-    <AuthScreen title="Confirme seu e-mail" intro={`Enviamos um código para ${email}.`} error={error}>
+    <AuthScreen title="Confirme seu e-mail" intro={`Digite o código enviado para ${pendingSignUp.email}.`} error={error}>
       <CodeField value={code} onChangeText={setCode} />
       <Button label="Confirmar" onPress={confirm} busy={busy} />
       {resent ? <AppText accessibilityLiveRegion="polite">Enviamos um novo código.</AppText> : null}

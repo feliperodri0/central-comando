@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { cleanup, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, cleanup, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
-import { SESSION_KEY, supabase } from '@/lib/supabase';
+import { readSavedUser, SESSION_KEY, supabase } from '@/lib/supabase';
 import { createFakeAuthServer } from '@/testing/fakeAuthServer';
 
 const EMAIL = 'ana@example.com';
@@ -18,6 +18,15 @@ async function signIn(password = PASSWORD) {
   await type('E-mail', EMAIL);
   await type('Senha', password);
   await press('Entrar');
+}
+
+async function signUp(password = PASSWORD) {
+  await openApp();
+  await press('Criar conta');
+  await screen.findByRole('button', { name: 'Criar minha conta' });
+  await type('E-mail', `  ${EMAIL.toUpperCase()} `);
+  await type('Senha', password);
+  await press('Criar minha conta');
 }
 
 beforeEach(async () => {
@@ -86,16 +95,17 @@ describe('entrar', () => {
   });
 });
 
-describe('criar conta', () => {
-  async function signUp(password = PASSWORD) {
-    await openApp();
-    await press('Criar conta');
-    await screen.findByRole('button', { name: 'Criar minha conta' });
-    await type('E-mail', `  ${EMAIL.toUpperCase()} `);
-    await type('Senha', password);
-    await press('Criar minha conta');
-  }
+it('uma falha do aparelho não deixa o botão travado', async () => {
+  server.addAccount(EMAIL, PASSWORD);
+  await openApp();
+  jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error('disk full'));
+  await signIn();
+  expect(await screen.findByText('Algo deu errado. Tente de novo.')).toBeTruthy();
+  await press('Entrar');
+  expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+});
 
+describe('criar conta', () => {
   it('pede o código do e-mail e abre o início', async () => {
     await signUp();
     await screen.findByLabelText('Código de 6 dígitos');
@@ -145,6 +155,23 @@ describe('criar conta', () => {
   });
 });
 
+describe('refazer o cadastro', () => {
+  it('vale a última senha escolhida', async () => {
+    await signUp('senha-errada');
+    await screen.findByLabelText('Código de 6 dígitos');
+    await press('Voltar');
+    await type('Senha', PASSWORD);
+    await press('Criar minha conta');
+    await screen.findByLabelText('Código de 6 dígitos');
+    await type('Código de 6 dígitos', server.codeFor(EMAIL)!);
+    await press('Confirmar');
+    await screen.findByText(EMAIL);
+    await press('Sair');
+    await signIn(PASSWORD);
+    expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+  });
+});
+
 describe('recuperar a senha', () => {
   const NEW_PASSWORD = 'senha-nova-1';
 
@@ -186,6 +213,31 @@ describe('recuperar a senha', () => {
     expect(await screen.findByText('A nova senha precisa ser diferente da atual.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
     await save(code, NEW_PASSWORD);
+    expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+  });
+
+  it('ao reabrir o app antes de salvar a senha, continua no login', async () => {
+    await askForCode();
+    await save(server.codeFor(EMAIL)!, PASSWORD);
+    await screen.findByText('A nova senha precisa ser diferente da atual.');
+    expect(await readSavedUser()).toBeNull();
+  });
+
+  it.each([
+    ['recusada', PASSWORD],
+    ['aceita', NEW_PASSWORD],
+  ])('voltar durante a verificação não entra nem trava o login (senha %s)', async (_, password) => {
+    await askForCode();
+    const resume = server.pause();
+    await save(server.codeFor(EMAIL)!, password);
+    await press('Voltar');
+    await screen.findByRole('button', { name: 'Entrar' });
+    await act(async () => {
+      resume();
+      await jest.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
+    await signIn(PASSWORD);
     expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
   });
 

@@ -1,4 +1,4 @@
-type Account = { id: string; email: string; password: string; confirmed: boolean; code?: string };
+type Account = { id: string; email: string; password: string; confirmed: boolean; code?: { value: string; type: string } };
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -11,8 +11,8 @@ export function createFakeAuthServer() {
   const accounts = new Map<string, Account>();
   const byToken = new Map<string, Account>();
   let online = true;
+  let paused: Promise<void> = Promise.resolve();
   let sequence = 0;
-  let nextFailure: Response | undefined;
 
   const userOf = (account: Account) => ({
     id: account.id,
@@ -38,17 +38,13 @@ export function createFakeAuthServer() {
     };
   };
 
-  const sendCode = (account: Account) => {
-    account.code = String(100000 + ++sequence);
+  const sendCode = (account: Account, type: string) => {
+    account.code = { value: String(100000 + ++sequence), type };
   };
 
   const handle = async (input: RequestInfo | URL, init?: RequestInit) => {
+    await paused;
     if (!online) throw new TypeError('Network request failed');
-    if (nextFailure) {
-      const response = nextFailure;
-      nextFailure = undefined;
-      return response;
-    }
     const url = new URL(String(input));
     const route = url.pathname.replace('/auth/v1', '');
     const body = init?.body ? JSON.parse(String(init.body)) : {};
@@ -59,21 +55,25 @@ export function createFakeAuthServer() {
       if (!account.confirmed) return failure(400, 'email_not_confirmed');
       return json(200, sessionOf(account));
     }
-    if (route === '/token') return failure(400, 'refresh_token_not_found');
+    if (route === '/token') {
+      const owner = byToken.get(String(body.refresh_token).replace('refresh-', 'token-'));
+      return owner ? json(200, sessionOf(owner)) : failure(400, 'refresh_token_not_found');
+    }
     if (route === '/signup') {
       if (body.password.length < 8) return failure(422, 'weak_password');
       if (account?.confirmed) return failure(422, 'user_already_exists');
-      const created = { id: `user-${++sequence}`, email: body.email, password: body.password, confirmed: false };
-      accounts.set(body.email, created);
-      sendCode(created);
-      return json(200, userOf(created));
+      // Like the real server, a second sign-up keeps the password of the first one.
+      const pending = account ?? { id: `user-${++sequence}`, email: body.email, password: body.password, confirmed: false };
+      accounts.set(body.email, pending);
+      sendCode(pending, 'email');
+      return json(200, userOf(pending));
     }
     if (route === '/resend' || route === '/recover') {
-      if (account) sendCode(account);
+      if (account) sendCode(account, route === '/recover' ? 'recovery' : 'email');
       return json(200, {});
     }
     if (route === '/verify') {
-      if (!account?.code || account.code !== body.token) return failure(403, 'otp_expired');
+      if (!account?.code || account.code.value !== body.token || account.code.type !== body.type) return failure(403, 'otp_expired');
       account.code = undefined;
       account.confirmed = true;
       return json(200, sessionOf(account));
@@ -98,12 +98,17 @@ export function createFakeAuthServer() {
     addAccount: (email: string, password: string) => {
       accounts.set(email, { id: `user-${++sequence}`, email, password, confirmed: true });
     },
-    codeFor: (email: string) => accounts.get(email)?.code,
+    codeFor: (email: string) => accounts.get(email)?.code?.value,
     setOnline: (value: boolean) => {
       online = value;
     },
-    failNext: (status: number, code: string) => {
-      nextFailure = failure(status, code);
+    /** Holds every request until the returned function is called. */
+    pause: () => {
+      let resume = () => {};
+      paused = new Promise((resolve) => {
+        resume = resolve;
+      });
+      return resume;
     },
   };
 }

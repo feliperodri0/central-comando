@@ -1,41 +1,51 @@
-import type { AuthError } from '@supabase/supabase-js';
+import type { AuthError, SupabaseClient } from '@supabase/supabase-js';
 import { createContext, use, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { readSavedUser, supabase } from '@/lib/supabase';
+import { createCodeClient, forgetSession, readSavedUser, supabase } from '@/lib/supabase';
 
 import { messageFor } from './messages';
 
 export type Account = { id: string; email: string };
 export type Result = { ok: true } | { ok: false; code?: string; message: string };
+type CodeType = 'email' | 'recovery';
+type SignUp = { email: string; password: string; notice?: string };
 
 type Auth = {
   loading: boolean;
   account: Account | null;
+  /** The sign-up waiting for its e-mailed code. Kept only in memory. */
+  pendingSignUp: SignUp | null;
   signIn: (email: string, password: string) => Promise<Result>;
   signOut: () => Promise<void>;
   signUp: (email: string, password: string) => Promise<Result>;
-  confirmSignUp: (email: string, code: string) => Promise<Result>;
-  resendSignUpCode: (email: string) => Promise<Result>;
+  confirmSignUp: (code: string) => Promise<Result>;
+  resendSignUpCode: () => Promise<Result>;
   requestPasswordReset: (email: string) => Promise<Result>;
   /** Signs in only after the new password is saved. Safe to call again if the password is refused. */
   resetPassword: (email: string, code: string, password: string) => Promise<Result>;
-  cancelPasswordReset: () => Promise<void>;
+  /** Abandons a code check, even one still running. */
+  cancelCode: () => void;
 };
 
 const AuthContext = createContext<Auth | null>(null);
 
+const CANCELLED: Result = { ok: false, code: 'cancelled', message: '' };
+
 const toResult = (error: AuthError | null): Result =>
   error ? { ok: false, code: error.code, message: messageFor(error) } : { ok: true };
 
-export const normalizeEmail = (email: string) => email.trim().toLowerCase();
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [account, setAccount] = useState<Account | null>(null);
-  const [resetting, setResetting] = useState(false);
+  const [pendingSignUp, setPendingSignUp] = useState<SignUp | null>(null);
   const changed = useRef(false);
-  const resetVerifiedFor = useRef<string | null>(null);
+  const attempt = useRef(0);
+  const verified = useRef<{ email: string; type: CodeType; client: SupabaseClient; savedPassword?: string } | null>(
+    null,
+  );
 
   useEffect(() => {
     let active = true;
@@ -71,59 +81,86 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const value = useMemo<Auth>(
-    () => ({
+  const value = useMemo<Auth>(() => {
+    const cancelCode = () => {
+      attempt.current += 1;
+      verified.current = null;
+    };
+
+    const enter = async (email: string, password: string) =>
+      toResult((await supabase.auth.signInWithPassword({ email, password })).error);
+
+    /** Checks the code away from the saved session, saves the password and only then signs in. */
+    const enterWithCode = async (type: CodeType, email: string, code: string, password: string): Promise<Result> => {
+      const current = ++attempt.current;
+      const cancelled = () => attempt.current !== current;
+
+      let step = verified.current;
+      if (step?.email !== email || step.type !== type) {
+        const client = createCodeClient();
+        const { error } = await client.auth.verifyOtp({ email, token: code, type });
+        if (cancelled()) return CANCELLED;
+        if (error) return toResult(error);
+        step = { email, type, client };
+        verified.current = step;
+      }
+
+      if (step.savedPassword !== password) {
+        const { error } = await step.client.auth.updateUser({ password });
+        if (cancelled()) return CANCELLED;
+        // On sign-up the password is normally the one already saved.
+        if (error && !(type === 'email' && error.code === 'same_password')) return toResult(error);
+        step.savedPassword = password;
+      }
+
+      const result = await enter(email, password);
+      if (result.ok) {
+        verified.current = null;
+        setPendingSignUp(null);
+      }
+      return result;
+    };
+
+    return {
       loading,
-      account: resetting ? null : account,
+      account,
+      pendingSignUp,
+      cancelCode,
       signIn: async (email, password) => {
-        const { error } = await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password });
-        return toResult(error);
+        const target = normalizeEmail(email);
+        const result = await enter(target, password);
+        if (!result.ok && result.code === 'email_not_confirmed') {
+          const resent = toResult((await supabase.auth.resend({ email: target, type: 'signup' })).error);
+          setPendingSignUp({ email: target, password, notice: resent.ok ? undefined : resent.message });
+        }
+        return result;
       },
       signOut: async () => {
-        await supabase.auth.signOut({ scope: 'local' });
+        await forgetSession();
+        changed.current = true;
+        setAccount(null);
       },
       signUp: async (email, password) => {
-        const { error } = await supabase.auth.signUp({ email: normalizeEmail(email), password });
+        const target = normalizeEmail(email);
+        cancelCode();
+        const { error } = await supabase.auth.signUp({ email: target, password });
+        if (!error) setPendingSignUp({ email: target, password });
         return toResult(error);
       },
-      confirmSignUp: async (email, code) => {
-        const { error } = await supabase.auth.verifyOtp({ email: normalizeEmail(email), token: code, type: 'email' });
-        return toResult(error);
-      },
-      resendSignUpCode: async (email) => {
-        const { error } = await supabase.auth.resend({ email: normalizeEmail(email), type: 'signup' });
-        return toResult(error);
+      confirmSignUp: async (code) =>
+        pendingSignUp ? enterWithCode('email', pendingSignUp.email, code, pendingSignUp.password) : CANCELLED,
+      resendSignUpCode: async () => {
+        if (!pendingSignUp) return CANCELLED;
+        cancelCode();
+        return toResult((await supabase.auth.resend({ email: pendingSignUp.email, type: 'signup' })).error);
       },
       requestPasswordReset: async (email) => {
-        const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email));
-        return toResult(error);
+        cancelCode();
+        return toResult((await supabase.auth.resetPasswordForEmail(normalizeEmail(email))).error);
       },
-      resetPassword: async (email, code, password) => {
-        const target = normalizeEmail(email);
-        setResetting(true);
-        if (resetVerifiedFor.current !== target) {
-          const { error } = await supabase.auth.verifyOtp({ email: target, token: code, type: 'recovery' });
-          if (error) {
-            setResetting(false);
-            return toResult(error);
-          }
-          resetVerifiedFor.current = target;
-        }
-        const { error } = await supabase.auth.updateUser({ password });
-        if (error) return toResult(error);
-        resetVerifiedFor.current = null;
-        setResetting(false);
-        return { ok: true };
-      },
-      cancelPasswordReset: async () => {
-        if (!resetVerifiedFor.current) return;
-        resetVerifiedFor.current = null;
-        await supabase.auth.signOut({ scope: 'local' });
-        setResetting(false);
-      },
-    }),
-    [loading, account, resetting],
-  );
+      resetPassword: (email, code, password) => enterWithCode('recovery', normalizeEmail(email), code, password),
+    };
+  }, [loading, account, pendingSignUp]);
 
   return <AuthContext value={value}>{children}</AuthContext>;
 }
