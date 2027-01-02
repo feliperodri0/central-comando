@@ -196,6 +196,16 @@ describe('criar conta', () => {
   });
 });
 
+it('conclui um cadastro antigo, feito com senha mais simples', async () => {
+  server.addAccount(EMAIL, 'senha-antiga', false);
+  await openApp();
+  await signIn('senha-antiga');
+  await screen.findByLabelText('Código de 6 dígitos');
+  await type('Código de 6 dígitos', server.codeFor(EMAIL)!);
+  await press('Confirmar');
+  await atHome();
+});
+
 describe('refazer o cadastro', () => {
   it('vale a última senha escolhida', async () => {
     await signUp('Senha-errada-1');

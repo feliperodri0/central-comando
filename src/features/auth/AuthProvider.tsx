@@ -116,8 +116,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (step.savedPassword !== password) {
         const { error } = await step.client.auth.updateUser({ password });
         if (cancelled()) return CANCELLED;
+        // The server checks strength before sameness. Sign-up blocks weak passwords, so one here is from an older account.
         const alreadySaved =
-          error?.code === 'same_password' && (type === 'email' || step.unansweredPassword === password);
+          (error?.code === 'same_password' && (type === 'email' || step.unansweredPassword === password)) ||
+          (error?.code === 'weak_password' && type === 'email');
         if (error && !alreadySaved) {
           step.unansweredPassword = isAuthRetryableFetchError(error) ? password : undefined;
           return toResult(error);

@@ -122,8 +122,8 @@ export function createFakeAuthServer() {
     install: () => {
       globalThis.fetch = handle as typeof fetch;
     },
-    addAccount: (email: string, password: string) => {
-      accounts.set(email, { id: `user-${++sequence}`, email, password, confirmed: true });
+    addAccount: (email: string, password: string, confirmed = true) => {
+      accounts.set(email, { id: `user-${++sequence}`, email, password, confirmed });
     },
     isUnlocked: () => unlocked,
     setUnlocked: (value: boolean) => {
