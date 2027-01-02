@@ -24,3 +24,20 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 jest.mock('expo-crypto', () => ({ randomUUID: () => jest.requireActual('crypto').randomUUID() }));
+
+jest.mock('@/theme/secretImages', () => {
+  const { fakeDevice } = jest.requireActual('@/testing/fakeDevice');
+  return {
+    savedImages: () => ({ ...fakeDevice.images }),
+    downloadImages: async (_accountId: string, signal: AbortSignal) => {
+      await fakeDevice.imagesArrive;
+      if (signal.aborted) return {};
+      if (fakeDevice.imagesAvailable) fakeDevice.images = { rotina: 'file:///rotina.jpg', estudos: 'file:///estudos.jpg' };
+      return { ...fakeDevice.images };
+    },
+    deleteImages: () => {
+      if (!fakeDevice.imagesCanBeDeleted) throw new Error('could not delete');
+      fakeDevice.images = {};
+    },
+  };
+});

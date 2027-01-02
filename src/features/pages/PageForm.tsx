@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { useOrganizer } from '@/data/OrganizerProvider';
 import type { PageType } from '@/data/organizer';
-import { useTheme } from '@/theme/useTheme';
+import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Choice } from '@/ui/Choice';

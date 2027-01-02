@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '@/theme/useTheme';
+import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 
 type Props = { title: string; intro: string; error?: string; children: ReactNode };

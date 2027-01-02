@@ -1,4 +1,4 @@
-import { formatDay, formatDue, formatMonth, greeting, shiftMonth, toDateKey } from './dates';
+import { formatDay, formatDue, formatMonth, greeting, shiftMonth, toDateKey, monthOrCurrent } from './dates';
 
 const TODAY = new Date(2027, 0, 31, 23, 30);
 
@@ -38,4 +38,10 @@ it('anda entre meses, inclusive na virada do ano', () => {
 
 it('escreve o mês por extenso', () => {
   expect(formatMonth('2027-03')).toBe('Março de 2027');
+});
+
+test('mês inválido vira o mês atual', () => {
+  const today = new Date(2026, 2, 15);
+  expect(monthOrCurrent('2025-12', today)).toBe('2025-12');
+  for (const month of [undefined, 'abc', '2026-13', '2026-1']) expect(monthOrCurrent(month, today)).toBe('2026-03');
 });

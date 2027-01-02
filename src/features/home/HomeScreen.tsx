@@ -2,18 +2,19 @@ import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useOrganizer } from '@/data/OrganizerProvider';
-import { useTheme } from '@/theme/useTheme';
+import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { Checkbox } from '@/ui/Checkbox';
 import { formatDue } from '@/ui/dates';
 import { Header } from '@/ui/Header';
 import { SyncNotice } from '@/ui/SyncNotice';
+import { TopicImage } from '@/ui/TopicImage';
 
 import { Hero } from './Hero';
 
 export function HomeScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, shape } = useTheme();
   const { organizer, status } = useOrganizer();
   const summaries = organizer.summaries();
   const todos = organizer.todos();
@@ -42,7 +43,7 @@ export function HomeScreen() {
               </AppText>
             ) : null}
             <View style={styles.grid}>
-              {summaries.map(({ id, name, stat, caption, firstPageId }) => (
+              {summaries.map(({ id, name, stat, caption, firstPageId, imageKey }) => (
                 <Pressable
                   key={id}
                   accessibilityRole="button"
@@ -50,7 +51,8 @@ export function HomeScreen() {
                     stat.startsWith('-') ? `${name}: ${caption} negativo, ${stat.slice(1)}` : `${name}: ${stat} ${caption}`
                   }
                   onPress={() => openTopic(id, firstPageId)}
-                  style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 }]}>
+                  style={({ pressed }) => [styles.card, shape.card, { backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 }]}>
+                  <TopicImage imageKey={imageKey} style={styles.image} />
                   <AppText weight="medium" style={[styles.cardName, { color: colors.muted }]}>
                     {name.toUpperCase()}
                   </AppText>
@@ -68,7 +70,7 @@ export function HomeScreen() {
             </AppText>
             {todos.length === 0 ? <AppText style={{ color: colors.muted }}>Tudo feito por aqui.</AppText> : null}
             {todos.map((todo) => (
-              <View key={todo.id} style={[styles.todo, { backgroundColor: colors.surface }]}>
+              <View key={todo.id} style={[styles.todo, shape.row, { backgroundColor: colors.surface }]}>
                 <Checkbox
                   label={`Concluir ${todo.title}`}
                   checked={todo.done}
@@ -100,14 +102,8 @@ const styles = StyleSheet.create({
     flexBasis: '45%',
     alignItems: 'center',
     gap: 4,
-    paddingTop: 30,
-    paddingBottom: 16,
-    paddingHorizontal: 12,
-    borderTopLeftRadius: 80,
-    borderTopRightRadius: 80,
-    borderBottomLeftRadius: 14,
-    borderBottomRightRadius: 14,
   },
+  image: { alignSelf: 'stretch', height: 104, marginBottom: 6 },
   cardName: { fontSize: 12, letterSpacing: 2, textAlign: 'center' },
   stat: { fontSize: 22, textAlign: 'center' },
   small: { fontSize: 14 },

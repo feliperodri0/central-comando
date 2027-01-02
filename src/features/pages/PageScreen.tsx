@@ -6,14 +6,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOrganizer } from '@/data/OrganizerProvider';
 import { formatMoney } from '@/data/money';
 import type { ItemView, PageType } from '@/data/organizer';
-import { useTheme } from '@/theme/useTheme';
+import { useTheme } from '@/theme/ThemeProvider';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
-import { formatDue, toDateKey } from '@/ui/dates';
+import { formatDue, monthOrCurrent } from '@/ui/dates';
 import { Header } from '@/ui/Header';
 import { IconButton } from '@/ui/IconButton';
 import { SyncNotice } from '@/ui/SyncNotice';
+import { TopicImage } from '@/ui/TopicImage';
 
 import { MonthSummary } from './MonthSummary';
 import { POST_STATUSES } from './postStatuses';
@@ -21,7 +22,7 @@ import { POST_STATUSES } from './postStatuses';
 export function PageScreen() {
   const { id, mes } = useLocalSearchParams<{ id: string; mes?: string }>();
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, shape } = useTheme();
   const insets = useSafeAreaInsets();
   const { organizer } = useOrganizer();
   const page = organizer.page(id);
@@ -35,7 +36,7 @@ export function PageScreen() {
   );
   if (!page) return null;
 
-  const month = mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? mes : toDateKey(new Date()).slice(0, 7);
+  const month = monthOrCurrent(mes);
   const totals = page.type === 'financas' ? organizer.month(id, month) : null;
   const items = totals?.entries ?? organizer.items(id);
   const isList = page.type === 'lista';
@@ -52,7 +53,8 @@ export function PageScreen() {
         ItemSeparatorComponent={Gap}
         ListHeaderComponent={
           <View style={styles.top}>
-            <View style={[styles.hero, { backgroundColor: colors.hero }]}>
+            <View style={[styles.hero, shape.hero, { backgroundColor: colors.hero }]}>
+              <View style={styles.heroText}>
               <AppText style={[styles.topic, { color: colors.onHero }]}>{page.topicName.toUpperCase()}</AppText>
               <View style={styles.row}>
                 <AppText accessibilityRole="header" weight="light" style={[styles.title, { color: colors.onHero }]}>
@@ -73,6 +75,8 @@ export function PageScreen() {
                 style={{ color: colors.onHero }}>
                 {totals ? `Saldo: ${formatMoney(totals.balance)}` : summarize(page.type, items)}
               </AppText>
+              </View>
+              <TopicImage imageKey={organizer.topic(page.topicId)?.imageKey ?? null} style={styles.image} />
             </View>
             <View style={styles.side}>
               <SyncNotice />
@@ -119,12 +123,12 @@ const Gap = () => <View style={styles.gap} />;
 type RowProps = { item: ItemView; checkable: boolean; onToggle: (done: boolean) => void; onEdit: () => void };
 
 function Row({ item, checkable, onToggle, onEdit }: RowProps) {
-  const { colors } = useTheme();
+  const { colors, shape } = useTheme();
   const finished = checkable && item.done;
   const due = formatDue(item.dueDate, item.dueTime);
   const status = POST_STATUSES.find(({ value }) => value === item.postStatus)?.label;
   return (
-    <View style={[styles.item, { backgroundColor: colors.surface }]}>
+    <View style={[styles.item, shape.row, { backgroundColor: colors.surface }]}>
       {checkable ? <Checkbox label={`Concluir ${item.title}`} checked={item.done} onChange={onToggle} /> : null}
       <View style={styles.itemText}>
         <AppText style={finished ? { textDecorationLine: 'line-through', color: colors.muted } : undefined}>
@@ -155,7 +159,9 @@ function Row({ item, checkable, onToggle, onEdit }: RowProps) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   top: { gap: 16, paddingBottom: 16 },
-  hero: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, borderBottomRightRadius: 90 },
+  hero: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  heroText: { flex: 1 },
+  image: { width: 108, height: 108 },
   topic: { fontSize: 12, letterSpacing: 3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 30, flexShrink: 1 },
