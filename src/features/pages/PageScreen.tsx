@@ -35,7 +35,7 @@ export function PageScreen() {
   );
   if (!page) return null;
 
-  const month = mes ?? toDateKey(new Date()).slice(0, 7);
+  const month = mes && /^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ? mes : toDateKey(new Date()).slice(0, 7);
   const totals = page.type === 'financas' ? organizer.month(id, month) : null;
   const items = totals?.entries ?? organizer.items(id);
   const isList = page.type === 'lista';
@@ -65,7 +65,12 @@ export function PageScreen() {
                   onPress={() => router.push({ pathname: '/editar/pagina', params: { id } })}
                 />
               </View>
-              <AppText weight="light" style={{ color: colors.onHero }}>
+              <AppText
+                weight="light"
+                accessibilityLabel={
+                  totals && totals.balance < 0 ? `Saldo negativo de ${formatMoney(-totals.balance)}` : undefined
+                }
+                style={{ color: colors.onHero }}>
                 {totals ? `Saldo: ${formatMoney(totals.balance)}` : summarize(page.type, items)}
               </AppText>
             </View>
@@ -136,7 +141,9 @@ function Row({ item, checkable, onToggle, onEdit }: RowProps) {
         ) : null}
       </View>
       {item.amountCents !== null ? (
-        <AppText style={{ color: item.flow === 'entrada' ? colors.positive : colors.negative }}>
+        <AppText
+          accessibilityLabel={`${item.flow === 'entrada' ? 'Entrada' : 'Saída'} de ${formatMoney(item.amountCents)}`}
+          style={{ color: item.flow === 'entrada' ? colors.positive : colors.negative }}>
           {`${item.flow === 'entrada' ? '+' : '-'} ${formatMoney(item.amountCents)}`}
         </AppText>
       ) : null}

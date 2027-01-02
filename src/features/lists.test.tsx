@@ -156,6 +156,8 @@ it('lança uma saída, mostra o saldo do mês e navega entre meses', async () =>
   await press('Salvar');
   expect(await screen.findByText('- R$ 45,90')).toBeTruthy();
   expect(screen.getByText('Saldo: R$ 954,10')).toBeTruthy();
+  expect(screen.getByLabelText('Saída de R$ 45,90')).toBeTruthy();
+  expect(screen.getByLabelText('Entrada de R$ 1.000,00')).toBeTruthy();
   await press('Mês anterior');
   expect(await screen.findByText(formatMonth(shiftMonth(month, -1)))).toBeTruthy();
   expect(screen.getByText('Saldo: R$ 0,00')).toBeTruthy();
@@ -187,6 +189,19 @@ it('dois toques em Salvar criam um item só', async () => {
     save.props.onClick?.({ stopPropagation() {} });
   });
   expect(await screen.findAllByRole('button', { name: 'Editar Ler' })).toHaveLength(1);
+});
+
+it('um mês inválido no endereço mostra o mês atual, e o saldo negativo é dito por extenso', async () => {
+  const today = toDateKey(new Date());
+  fakeDevice.server.edit('pages', { id: 'p2', topic_id: 't1', name: 'Contas', type: 'financas', position: 1, edited_at: AT });
+  fakeDevice.server.edit('items', {
+    id: 'i2', page_id: 'p2', title: 'Luz', due_date: today, amount_cents: 9000, flow: 'saida', edited_at: AT,
+  });
+  await openApp();
+  await button('Rotina: saldo do mês negativo, R$ 90,00');
+  await act(async () => router.push('/pagina/p2?mes=abc'));
+  expect(await screen.findByText(formatMonth(today.slice(0, 7)))).toBeTruthy();
+  expect(screen.getByLabelText('Saldo negativo de R$ 90,00')).toBeTruthy();
 });
 
 it('avisa quando o título fica vazio', async () => {

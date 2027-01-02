@@ -46,7 +46,9 @@ export function HomeScreen() {
                 <Pressable
                   key={id}
                   accessibilityRole="button"
-                  accessibilityLabel={`${name}: ${stat} ${caption}`}
+                  accessibilityLabel={
+                    stat.startsWith('-') ? `${name}: ${caption} negativo, ${stat.slice(1)}` : `${name}: ${stat} ${caption}`
+                  }
                   onPress={() => openTopic(id, firstPageId)}
                   style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 }]}>
                   <AppText weight="medium" style={[styles.cardName, { color: colors.muted }]}>
