@@ -43,13 +43,18 @@ export function createSync({ db, remote, now = Date.now }: Options): Sync {
   let running: Promise<void> | null = null;
   let again = false;
   let generation = 0;
+  let roundGeneration = 0;
+  /** Divides the size of each request after a failure, so a slow network can still finish one in time. */
+  let shrink = 1;
 
   /** Waits for the server, and stops the sync if it was told to meanwhile. */
   const reply = async <T>(request: Promise<T>): Promise<T> => {
-    const started = generation;
-    const result = await request;
-    if (started !== generation) throw new Stopped();
-    return result;
+    try {
+      return await request;
+    } finally {
+      // A refusal must end the round too, or it would go on with whoever is signed in now.
+      if (roundGeneration !== generation) throw new Stopped();
+    }
   };
 
   const changed = () => {
@@ -131,8 +136,9 @@ export function createSync({ db, remote, now = Date.now }: Options): Sync {
       )
       .map((row) => toRemote(table, row));
 
-    for (let start = 0; start < queued.length; start += PUSH_SIZE) {
-      const batch = queued.slice(start, start + PUSH_SIZE);
+    const size = Math.ceil(PUSH_SIZE / shrink);
+    for (let start = 0; start < queued.length; start += size) {
+      const batch = queued.slice(start, start + size);
       try {
         await send(table, batch);
       } catch (error) {
@@ -160,8 +166,9 @@ export function createSync({ db, remote, now = Date.now }: Options): Sync {
     let after: Position | null = saved
       ? { server_updated_at: new Date(Date.parse(saved.server_updated_at) - OVERLAP_MS).toISOString(), id: '' }
       : null;
+    const size = Math.ceil(PAGE_SIZE / shrink);
     for (;;) {
-      const rows = await reply(remote.fetchAfter(table, after, PAGE_SIZE));
+      const rows = await reply(remote.fetchAfter(table, after, size));
       const last = rows.at(-1);
       if (!last) return;
       db.transaction(() => {
@@ -177,7 +184,7 @@ export function createSync({ db, remote, now = Date.now }: Options): Sync {
           );
         }
       });
-      if (rows.length < PAGE_SIZE) return;
+      if (rows.length < size) return;
       after = { server_updated_at: last.server_updated_at, id: last.id };
     }
   };
@@ -193,12 +200,15 @@ export function createSync({ db, remote, now = Date.now }: Options): Sync {
     do {
       again = false;
       state = 'syncing';
+      roundGeneration = generation;
       try {
         await round();
         state = 'idle';
+        shrink = 1;
       } catch (error) {
         if (!(error instanceof RemoteError || error instanceof Stopped)) console.error('Sync failed', error);
         state = error instanceof Stopped ? 'idle' : 'offline';
+        if (state === 'offline') shrink = Math.min(shrink * 2, PUSH_SIZE);
       }
       // Asked again meanwhile: an edit was made, or the network came back during a failure.
     } while (again);

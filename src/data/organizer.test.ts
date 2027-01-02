@@ -223,3 +223,11 @@ describe('algo excluído enquanto o formulário estava aberto', () => {
     expect(sync.status()).toBe(before);
   });
 });
+
+it('excluir algo que não existe não põe nada na fila', () => {
+  const { organizer, sync } = setup();
+  organizer.deleteItem('nada');
+  organizer.deletePage('nada');
+  organizer.deleteTopic('nada');
+  expect(sync.status().pending).toBe(0);
+});
