@@ -6,6 +6,7 @@ import { Button } from '@/ui/Button';
 import { CODE_LENGTH, CodeField, EmailField, NewPasswordField } from './AuthFields';
 import { useAuth } from './AuthProvider';
 import { AuthScreen } from './AuthScreen';
+import { isStrongPassword, WEAK_PASSWORD } from './password';
 import { useCancelOnLeave } from './useCancelOnLeave';
 import { useSubmit } from './useSubmit';
 
@@ -29,6 +30,7 @@ export function RecoverScreen() {
   const save = () => {
     if (code.length < CODE_LENGTH) return setError('Digite os 6 números do código.');
     if (!password) return setError('Digite a nova senha.');
+    if (!isStrongPassword(password)) return setError(WEAK_PASSWORD);
     submit(() => resetPassword(email, code, password));
   };
 
