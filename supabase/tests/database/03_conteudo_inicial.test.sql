@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(4);
+select plan(5);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000000000a', 'ana@example.com');
@@ -26,10 +26,11 @@ select results_eq(
   $$values ('Rotina'::text, 2::bigint), ('Estudos', 3), ('Finanças', 0)$$,
   'só Rotina e Estudos têm exemplos');
 
-select lives_ok($$
-  update public.topics set name = 'Meu ritmo', deleted_at = now(), edited_at = clock_timestamp()
-  where name = 'Rotina'
-$$, 'o conteúdo inicial pode ser editado e excluído');
+update public.topics set name = 'Meu ritmo', edited_at = clock_timestamp() where name = 'Rotina';
+select isnt_empty($$select id from public.topics where name = 'Meu ritmo'$$, 'o conteúdo inicial pode ser editado');
+
+update public.topics set deleted_at = now(), edited_at = clock_timestamp() where name = 'Estudos';
+select isnt_empty($$select id from public.topics where name = 'Estudos' and deleted_at is not null$$, 'o conteúdo inicial pode ser excluído');
 
 select * from finish();
 rollback;

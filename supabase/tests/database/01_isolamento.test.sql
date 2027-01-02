@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-00000000000a', 'ana@example.com'),
@@ -28,6 +28,11 @@ select throws_ok($$
   delete from public.topics where id = '10000000-0000-4000-8000-000000000001'
 $$, '42501', null, 'a exclusão definitiva é negada');
 
+select throws_ok($$
+  update public.topics set user_id = '00000000-0000-4000-8000-00000000000b', edited_at = clock_timestamp()
+  where name = 'Estudos'
+$$, '42501', null, 'a conta não transfere um tópico para outra');
+
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-00000000000b","role":"authenticated"}', true);
 
 select is_empty($$
@@ -37,6 +42,20 @@ $$, 'outra conta não lê o tópico');
 select is_empty($$
   select id from public.items where id = '30000000-0000-4000-8000-000000000001'
 $$, 'outra conta não lê o item');
+
+select is_empty($$
+  select id from public.pages where id = '20000000-0000-4000-8000-000000000001'
+$$, 'outra conta não lê a página');
+
+select is_empty($$
+  update public.pages set name = 'Invadida', edited_at = clock_timestamp()
+  where id = '20000000-0000-4000-8000-000000000001' returning id
+$$, 'outra conta não altera a página');
+
+select is_empty($$
+  update public.items set title = 'Invadido', edited_at = clock_timestamp()
+  where id = '30000000-0000-4000-8000-000000000001' returning id
+$$, 'outra conta não altera o item');
 
 select is_empty($$
   update public.topics set name = 'Invadido', edited_at = now() + interval '1 second'

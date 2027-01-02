@@ -9,7 +9,7 @@ Uma área da vida que a pessoa acompanha, como Rotina ou Estudos. Reúne página
 _Evitar_: categoria, seção, pasta
 
 **Página**:
-Um conjunto de itens dentro de um tópico, com um único tipo: lista, notas, finanças ou posts.
+Um conjunto de itens dentro de um tópico, com um único tipo: lista, notas, finanças ou posts. O tipo só pode mudar enquanto a página não tem itens.
 _Evitar_: aba, tela
 
 **Item**:
