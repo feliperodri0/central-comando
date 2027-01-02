@@ -1,0 +1,156 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
+import { act, cleanup, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
+
+import { SESSION_KEY } from '@/lib/supabase';
+import { createFakeAuthServer } from '@/testing/fakeAuthServer';
+import { fakeDevice, resetFakeDevice } from '@/testing/fakeDevice';
+import { validSession } from '@/testing/savedSession';
+
+const AT = '2027-01-01T00:00:00Z';
+const button = (name: string | RegExp) => screen.findByRole('button', { name });
+const press = async (name: string | RegExp) => fireEvent.press(await button(name));
+const type = async (label: string, value: string) => fireEvent.changeText(await screen.findByLabelText(label), value);
+
+async function openApp() {
+  await renderRouter('./src/app', { initialUrl: '/' });
+  await button('Abrir menu');
+}
+
+async function addItem(title: string) {
+  await press('Adicionar item');
+  await type('Título', title);
+  await press('Salvar');
+  await button(`Editar ${title}`);
+}
+
+beforeEach(async () => {
+  createFakeAuthServer().install();
+  resetFakeDevice();
+  const { server } = fakeDevice;
+  server.edit('topics', { id: 't1', name: 'Rotina', edited_at: AT });
+  server.edit('pages', { id: 'p1', topic_id: 't1', name: 'Meu dia', type: 'lista', edited_at: AT });
+  server.edit('items', { id: 'i1', page_id: 'p1', title: 'Alongamento', edited_at: AT });
+  await AsyncStorage.clear();
+  await AsyncStorage.setItem(SESSION_KEY, validSession('ana@example.com'));
+});
+
+afterEach(async () => {
+  await cleanup();
+  jest.useRealTimers();
+});
+
+it('mostra o que está na conta e conclui uma tarefa pelo início', async () => {
+  await openApp();
+  expect(await button('Rotina: 0 de 1 tarefas feitas')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('checkbox', { name: 'Concluir Alongamento' }));
+  expect(await button('Rotina: 1 de 1 tarefas feitas')).toBeTruthy();
+  expect(screen.getByText('Tudo feito por aqui.')).toBeTruthy();
+  await waitFor(() => expect(fakeDevice.server.row('items', 'i1')?.done).toBe(true));
+});
+
+it('cria tópico, página e item e envia ao servidor', async () => {
+  await openApp();
+  await press('Novo tópico');
+  await type('Nome do tópico', 'Casa');
+  await press('Salvar');
+  await press('Casa: 0 páginas');
+  await type('Nome da página', 'Mercado');
+  await press('Salvar');
+  expect(await screen.findByText('CASA')).toBeTruthy();
+  await addItem('Café');
+  expect(screen.getByText('0 de 1 concluída')).toBeTruthy();
+  await waitFor(() => expect(fakeDevice.server.requests.some(({ kind, table }) => kind === 'upsert' && table === 'items')).toBe(true));
+});
+
+it('sem internet, guarda no aparelho e envia quando a rede volta', async () => {
+  await openApp();
+  await press('Rotina: 0 de 1 tarefas feitas');
+  await act(async () => fakeDevice.server.setOnline(false));
+  await addItem('Ler');
+  expect(await screen.findByText('1 mudança será enviada quando houver conexão.')).toBeTruthy();
+  await act(async () => fakeDevice.setOnline(true));
+  await waitFor(() => expect(screen.queryByText(/quando houver conexão/)).toBeNull());
+  expect(screen.getByRole('button', { name: 'Editar Ler' })).toBeTruthy();
+});
+
+it('edita e exclui um item com confirmação', async () => {
+  await openApp();
+  await press('Rotina: 0 de 1 tarefas feitas');
+  await press('Editar Alongamento');
+  await type('Título', 'Alongar');
+  await press('Salvar');
+  await press('Editar Alongar');
+  await press('Excluir');
+  expect(fakeDevice.server.row('items', 'i1')?.deleted_at).toBeNull();
+  await press('Toque de novo para excluir');
+  expect(await screen.findByText('Nada aqui ainda. Comece adicionando o primeiro item.')).toBeTruthy();
+  await waitFor(() => expect(fakeDevice.server.row('items', 'i1')?.deleted_at).toEqual(expect.any(String)));
+});
+
+it('navega pelo menu e exclui a página', async () => {
+  await openApp();
+  await press('Abrir menu');
+  await press('Meu dia');
+  await press('Abrir menu');
+  expect(await screen.findByRole('button', { name: 'Meu dia', selected: true })).toBeTruthy();
+  await press('Fechar menu');
+  await press('Editar página');
+  expect(screen.getByText('O tipo só pode mudar enquanto a página não tem itens.')).toBeTruthy();
+  await press('Excluir');
+  await press('Toque de novo: apaga a página e seus itens');
+  expect(await button('Rotina: 0 páginas')).toBeTruthy();
+});
+
+it('excluir pelo menu o tópico da página aberta volta ao início, sem repeti-lo', async () => {
+  await openApp();
+  await press('Rotina: 0 de 1 tarefas feitas');
+  await press('Abrir menu');
+  await press('Editar tópico Rotina');
+  await press('Excluir');
+  await press('Toque de novo: apaga o tópico e suas páginas');
+  expect(await screen.findByText('Crie um tópico para começar.')).toBeTruthy();
+  expect(router.canGoBack()).toBe(false);
+});
+
+it('dois toques em Salvar criam um item só', async () => {
+  await openApp();
+  await press('Rotina: 0 de 1 tarefas feitas');
+  await press('Adicionar item');
+  await type('Título', 'Ler');
+  const save = await button('Salvar');
+  await act(async () => {
+    save.props.onClick?.({ stopPropagation() {} });
+    save.props.onClick?.({ stopPropagation() {} });
+  });
+  expect(await screen.findAllByRole('button', { name: 'Editar Ler' })).toHaveLength(1);
+});
+
+it('avisa quando o título fica vazio', async () => {
+  await openApp();
+  await press('Rotina: 0 de 1 tarefas feitas');
+  await press('Adicionar item');
+  await press('Salvar');
+  expect(await screen.findByText('Dê um nome antes de salvar.')).toBeTruthy();
+});
+
+it('avisa antes de sair com mudanças não enviadas e apaga os dados do aparelho', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await openApp();
+  await press('Rotina: 0 de 1 tarefas feitas');
+  await act(async () => fakeDevice.server.setOnline(false));
+  await addItem('Ler');
+  await press('Abrir menu');
+  await press('Conta');
+  await press('Sair');
+  expect(alert).toHaveBeenCalledWith('Sair sem enviar?', expect.stringContaining('Há 1 mudança'), expect.anything());
+  expect(await AsyncStorage.getItem(SESSION_KEY)).not.toBeNull();
+
+  const confirm = alert.mock.calls[0][2]?.find(({ text }) => text === 'Sair e perder');
+  await act(async () => confirm?.onPress?.());
+  expect(await button('Entrar')).toBeTruthy();
+  const { databaseFor } = jest.requireActual('@/testing/fakeDevice');
+  expect(databaseFor('user-1').all('select id from items')).toEqual([]);
+  expect(within(screen.root!).queryByText('Ler')).toBeNull();
+});

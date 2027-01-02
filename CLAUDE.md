@@ -16,14 +16,18 @@ Todo PR que muda uma especificação, regra de arquitetura, fluxo ou situação 
 
 O que um agente sem o histórico da conversa precisa para continuar. Atualize ao fim de cada entrega e antes de compactar o contexto.
 
-- **Em andamento:** PR da entrega 2 (`feat/auth`), em revisão. Depois do merge, aplicar a configuração de e-mail no projeto hospedado e começar a entrega 3.
+- **Em andamento:** PR da entrega 3 (`feat/offline-lists`), em revisão. Depois do merge, abrir o PR de `develop` para `main` e começar a entrega 4.
+- **Projeto hospedado:** migrations da entrega 1 e configuração de e-mail com SMTP do Brevo aplicadas. O envio real de um código ainda não foi testado por uma pessoa.
 - **Autonomia:** o usuário pediu trabalho contínuo até a entrega 8. Decisão sem resposta dele: siga a especificação e o protótipo, escolha a opção mais fácil de reverter e registre aqui em "Decisões para o usuário confirmar".
 - **Protótipo de referência:** artifact "Vida da Vitória", prancheta `project/V3.dc.html` (slug `ea6e27de-1423-4e6f-a8e0-58c4ed2ba964`).
 - **Chave de assinatura:** já gerada, com cópia local do usuário fora do repositório. Secrets do GitHub: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD` e `ANDROID_KEY_ALIAS`. Falta usá-los em `deploy.yml`.
 
 ### Decisões para o usuário confirmar
 
-Nenhuma.
+- A saudação do início não usa nome ("Boa tarde"), porque o cadastro não pede nome. No protótipo aparecia "Vitória".
+- O cabeçalho mostra "CENTRAL", no lugar de "VITÓRIA" do protótipo.
+- A tela Conta, aberta pelo menu, reúne e-mail, situação da sincronização e Sair. Não existia no protótipo.
+- Os itens de uma página aparecem por data e horário, com os sem data no fim.
 
 ## Contexto da sessão
 
@@ -77,12 +81,15 @@ Lembretes, categorias e dados compartilhados.
 | `src/sync/` | SQLite, fila, envio e recebimento, atrás de `write`, `syncNow` e `status` |
 | `src/theme/` | Tokens dos temas |
 | `src/ui/` | Componentes visuais compartilhados |
-| `src/testing/` | Apoio aos testes, como o servidor de login falso |
+| `src/testing/` | Apoio aos testes: servidor de login, servidor de dados e aparelho falsos |
 | `src/lib/supabase.ts` | Cliente Supabase para login, RPC e Storage |
 | `supabase/` | Migrations, configuração e testes pgTAP |
 
 - Telas leem e gravam por `src/data/`, que é o único caminho até o SQLite e a sincronização.
 - O app abre com a conta salva no aparelho, sem consultar a rede. `supabase.auth.getSession()` não serve para isso: sem internet e com o acesso vencido, ele demora e devolve vazio.
+- Toda gravação local passa por `write` de `src/sync`. Dados novos vindos da tela usam `useOrganizer()`, que também atualiza a tela quando algo muda.
+- O acesso ao SQLite é pela interface `Database`, para os testes usarem o SQLite do Node.
+- Cada conversa com o servidor de dados tem limite de 30 segundos, porque o React Native não impõe nenhum e uma conexão morta travaria a sincronização.
 - Cada edição grava o dado e a entrada da fila na mesma transação.
 - Excluir é marcar `deleted_at`, também nos filhos.
 - Toda tabela do schema `public` tem RLS por `auth.uid()` e teste pgTAP de isolamento entre contas. O schema `private` não é acessível aos papéis da API.
@@ -108,7 +115,7 @@ Uma branch e um PR para `develop` por entrega. Um PR de `develop` para `main`, q
 | --- | --- | --- | --- |
 | 1 | `feat/database-schema` | Migrations, RLS, conteúdo inicial, testes pgTAP | Concluída |
 | 2 | `feat/auth` | Expo Router, cadastro, código, login, recuperação, saída | Concluída |
-| 3 | `feat/offline-lists` | Sincronização, início, tópicos, páginas e listas | Pendente |
+| 3 | `feat/offline-lists` | Sincronização, início, tópicos, páginas e listas | Concluída |
 | 4 | `feat/notes-and-posts` | Notas e posts | Pendente |
 | 5 | `feat/finances` | Lançamentos e visão por mês | Pendente |
 | 6 | `feat/themes` | Temas livres, claro e escuro | Pendente |

@@ -19,7 +19,7 @@ export function Field({ label, hint, style, ...props }: Props) {
         {...props}
         style={[
           styles.input,
-          { color: colors.text, backgroundColor: colors.surface, borderColor: colors.muted },
+          { color: colors.text, backgroundColor: colors.surface, borderColor: colors.field },
           style,
         ]}
       />

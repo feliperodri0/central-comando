@@ -33,6 +33,14 @@ npx supabase test db
 
 Para testar tambem cadastro e login, use `npx supabase start`. Os e-mails com os codigos aparecem em `http://localhost:54324`.
 
+Com ele no ar, o teste de sincronizacao contra o servidor real roda assim (a chave aparece em `npx supabase status`):
+
+```bash
+LOCAL_SUPABASE_KEY=<chave publicavel local> npm test -- src/sync
+```
+
+Sem a variavel, esse teste e pulado.
+
 A senha do tema secreto e as imagens dele nao ficam no repositorio. Elas sao cadastradas direto no projeto Supabase.
 
 Os termos do dominio estao em `GLOSSARY.md` e as decisoes de arquitetura em `docs/adr`.

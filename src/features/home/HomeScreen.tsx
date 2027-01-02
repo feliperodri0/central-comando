@@ -1,37 +1,113 @@
-import { StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { useAuth } from '@/features/auth/AuthProvider';
+import { useOrganizer } from '@/data/OrganizerProvider';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from '@/ui/AppText';
-import { Button } from '@/ui/Button';
+import { Checkbox } from '@/ui/Checkbox';
+import { formatDue } from '@/ui/dates';
+import { Header } from '@/ui/Header';
+import { SyncNotice } from '@/ui/SyncNotice';
+
+import { Hero } from './Hero';
 
 export function HomeScreen() {
-  const { account, signOut } = useAuth();
+  const router = useRouter();
   const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
+  const { organizer, status } = useOrganizer();
+  const summaries = organizer.summaries();
+  const todos = organizer.todos();
+
+  const openTopic = (id: string, firstPageId: string | null) =>
+    router.push(
+      firstPageId
+        ? { pathname: '/pagina/[id]', params: { id: firstPageId } }
+        : { pathname: '/editar/pagina', params: { topico: id } },
+    );
+
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
-      <View style={[styles.hero, { backgroundColor: colors.hero, paddingTop: insets.top + 48 }]}>
-        <AppText accessibilityRole="header" weight="light" style={[styles.title, { color: colors.onHero }]}>
-          Central de Comando
-        </AppText>
-        <AppText weight="light" style={{ color: colors.onHero }}>
-          Sua vida organizada, no seu ritmo.
-        </AppText>
-      </View>
-      <View style={styles.content}>
-        <AppText style={{ color: colors.muted }}>Você entrou como</AppText>
-        <AppText weight="medium">{account?.email}</AppText>
-        <Button label="Sair" kind="link" onPress={signOut} />
-      </View>
+      <Header addLabel="Novo tópico" onAdd={() => router.push('/editar/topico')} />
+      <ScrollView>
+        <Hero now={new Date()} />
+        <View style={styles.content}>
+          <SyncNotice />
+          <View style={styles.section}>
+            <AppText accessibilityRole="header" weight="medium" style={[styles.heading, { color: colors.muted }]}>
+              RESUMOS
+            </AppText>
+            {summaries.length === 0 ? (
+              <AppText style={{ color: colors.muted }}>
+                {status.state === 'syncing' ? 'Buscando seus dados...' : 'Crie um tópico para começar.'}
+              </AppText>
+            ) : null}
+            <View style={styles.grid}>
+              {summaries.map(({ id, name, stat, caption, firstPageId }) => (
+                <Pressable
+                  key={id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${name}: ${stat} ${caption}`}
+                  onPress={() => openTopic(id, firstPageId)}
+                  style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 }]}>
+                  <AppText weight="medium" style={[styles.cardName, { color: colors.muted }]}>
+                    {name.toUpperCase()}
+                  </AppText>
+                  <AppText weight="medium" style={[styles.stat, { color: colors.accent }]}>
+                    {stat}
+                  </AppText>
+                  <AppText style={[styles.small, { color: colors.muted }]}>{caption}</AppText>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+          <View style={styles.section}>
+            <AppText accessibilityRole="header" weight="medium" style={[styles.heading, { color: colors.muted }]}>
+              A FAZER
+            </AppText>
+            {todos.length === 0 ? <AppText style={{ color: colors.muted }}>Tudo feito por aqui.</AppText> : null}
+            {todos.map((todo) => (
+              <View key={todo.id} style={[styles.todo, { backgroundColor: colors.surface }]}>
+                <Checkbox
+                  label={`Concluir ${todo.title}`}
+                  checked={todo.done}
+                  onChange={(done) => organizer.setDone(todo.id, done)}
+                />
+                <View style={styles.fill}>
+                  <AppText>{todo.title}</AppText>
+                  <AppText style={[styles.small, { color: colors.muted }]}>
+                    {[formatDue(todo.dueDate, todo.dueTime), todo.pageName].filter(Boolean).join(' · ')}
+                  </AppText>
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  hero: { paddingHorizontal: 24, paddingBottom: 32, gap: 8, borderBottomRightRadius: 90 },
-  title: { fontSize: 32 },
-  content: { padding: 24, gap: 8, alignItems: 'center' },
+  content: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 48, gap: 28 },
+  section: { gap: 10 },
+  heading: { fontSize: 12, letterSpacing: 3 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  card: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    alignItems: 'center',
+    gap: 4,
+    paddingTop: 30,
+    paddingBottom: 16,
+    paddingHorizontal: 12,
+    borderTopLeftRadius: 80,
+    borderTopRightRadius: 80,
+    borderBottomLeftRadius: 14,
+    borderBottomRightRadius: 14,
+  },
+  cardName: { fontSize: 12, letterSpacing: 2, textAlign: 'center' },
+  stat: { fontSize: 22, textAlign: 'center' },
+  small: { fontSize: 14 },
+  todo: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 16, padding: 6 },
 });

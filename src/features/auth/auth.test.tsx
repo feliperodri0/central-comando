@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, cleanup, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { readSavedUser, SESSION_KEY, supabase } from '@/lib/supabase';
+import { resetFakeDevice } from '@/testing/fakeDevice';
 import { createFakeAuthServer } from '@/testing/fakeAuthServer';
 
 const EMAIL = 'ana@example.com';
@@ -12,6 +13,16 @@ let server: ReturnType<typeof createFakeAuthServer>;
 const openApp = () => renderRouter('./src/app', { initialUrl: '/' });
 const type = (label: string, value: string) => fireEvent.changeText(screen.getByLabelText(label), value);
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+
+const atHome = () => screen.findByRole('button', { name: 'Abrir menu' });
+
+async function leave() {
+  await press('Abrir menu');
+  await screen.findByRole('button', { name: 'Conta' });
+  await press('Conta');
+  await screen.findByRole('button', { name: 'Sair' });
+  await press('Sair');
+}
 
 async function signIn(password = PASSWORD) {
   await screen.findByRole('button', { name: 'Entrar' });
@@ -29,9 +40,28 @@ async function signUp(password = PASSWORD) {
   await press('Criar minha conta');
 }
 
+const NEW_PASSWORD = 'senha-nova-1';
+
+async function askForCode() {
+  server.addAccount(EMAIL, PASSWORD);
+  await openApp();
+  await press('Esqueci minha senha');
+  await screen.findByRole('button', { name: 'Enviar código' });
+  await type('E-mail', EMAIL);
+  await press('Enviar código');
+  await screen.findByLabelText('Nova senha');
+}
+
+const save = async (code: string, password: string) => {
+  await type('Código de 6 dígitos', code);
+  await type('Nova senha', password);
+  await press('Salvar nova senha');
+};
+
 beforeEach(async () => {
   server = createFakeAuthServer();
   server.install();
+  resetFakeDevice();
   await AsyncStorage.clear();
 });
 
@@ -54,7 +84,7 @@ describe('entrar', () => {
     server.addAccount(EMAIL, PASSWORD);
     await openApp();
     await signIn();
-    expect(await screen.findByText(EMAIL)).toBeTruthy();
+    await atHome();
   });
 
   it('com a senha errada, explica e continua no login', async () => {
@@ -62,7 +92,7 @@ describe('entrar', () => {
     await openApp();
     await signIn('outra-senha');
     expect(await screen.findByText('E-mail ou senha incorretos.')).toBeTruthy();
-    expect(screen.queryByText(EMAIL)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Abrir menu' })).toBeNull();
   });
 
   it('sem internet, avisa', async () => {
@@ -77,8 +107,8 @@ describe('entrar', () => {
     server.addAccount(EMAIL, PASSWORD);
     await openApp();
     await signIn();
-    await screen.findByText(EMAIL);
-    await press('Sair');
+    await atHome();
+    await leave();
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeTruthy();
     expect(await AsyncStorage.getItem(SESSION_KEY)).toBeNull();
   });
@@ -87,9 +117,9 @@ describe('entrar', () => {
     server.addAccount(EMAIL, PASSWORD);
     await openApp();
     await signIn();
-    await screen.findByText(EMAIL);
+    await atHome();
     server.setOnline(false);
-    await press('Sair');
+    await leave();
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeTruthy();
     expect(await AsyncStorage.getItem(SESSION_KEY)).toBeNull();
   });
@@ -102,7 +132,7 @@ it('uma falha do aparelho não deixa o botão travado', async () => {
   await signIn();
   expect(await screen.findByText('Algo deu errado. Tente de novo.')).toBeTruthy();
   await press('Entrar');
-  expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+  await atHome();
 });
 
 describe('criar conta', () => {
@@ -112,7 +142,7 @@ describe('criar conta', () => {
     expect(screen.getByText(new RegExp(EMAIL))).toBeTruthy();
     await type('Código de 6 dígitos', server.codeFor(EMAIL)!);
     await press('Confirmar');
-    expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+    await atHome();
   });
 
   it('recusa um código errado e aceita o reenviado', async () => {
@@ -128,7 +158,7 @@ describe('criar conta', () => {
     expect(server.codeFor(EMAIL)).not.toBe(first);
     await type('Código de 6 dígitos', server.codeFor(EMAIL)!);
     await press('Confirmar');
-    expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+    await atHome();
   });
 
   it('com um e-mail já cadastrado, orienta a entrar', async () => {
@@ -165,39 +195,45 @@ describe('refazer o cadastro', () => {
     await screen.findByLabelText('Código de 6 dígitos');
     await type('Código de 6 dígitos', server.codeFor(EMAIL)!);
     await press('Confirmar');
-    await screen.findByText(EMAIL);
-    await press('Sair');
+    await atHome();
+    await leave();
     await signIn(PASSWORD);
-    expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+    await atHome();
+  });
+});
+
+describe('rede instável depois do código aceito', () => {
+  const OFFLINE = 'Sem conexão. Verifique a internet e tente de novo.';
+
+  it.each(['Confirmar', 'Reenviar código'])('no cadastro, tocar em %s conclui a entrada', async (button) => {
+    await signUp();
+    await screen.findByLabelText('Código de 6 dígitos');
+    await type('Código de 6 dígitos', server.codeFor(EMAIL)!);
+    server.loseReply('/user');
+    await press('Confirmar');
+    await screen.findByText(OFFLINE);
+    await press(button);
+    await atHome();
+  });
+
+  it('na recuperação, repetir a mesma senha conclui a entrada', async () => {
+    await askForCode();
+    server.loseReply('/user');
+    await save(server.codeFor(EMAIL)!, NEW_PASSWORD);
+    await screen.findByText(OFFLINE);
+    await press('Salvar nova senha');
+    await atHome();
   });
 });
 
 describe('recuperar a senha', () => {
-  const NEW_PASSWORD = 'senha-nova-1';
-
-  async function askForCode() {
-    server.addAccount(EMAIL, PASSWORD);
-    await openApp();
-    await press('Esqueci minha senha');
-    await screen.findByRole('button', { name: 'Enviar código' });
-    await type('E-mail', EMAIL);
-    await press('Enviar código');
-    await screen.findByLabelText('Nova senha');
-  }
-
-  const save = async (code: string, password: string) => {
-    await type('Código de 6 dígitos', code);
-    await type('Nova senha', password);
-    await press('Salvar nova senha');
-  };
-
   it('com o código certo, troca a senha e abre o início', async () => {
     await askForCode();
     await save(server.codeFor(EMAIL)!, NEW_PASSWORD);
-    expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
-    await press('Sair');
+    await atHome();
+    await leave();
     await signIn(NEW_PASSWORD);
-    expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+    await atHome();
   });
 
   it('com o código errado, explica', async () => {
@@ -211,9 +247,9 @@ describe('recuperar a senha', () => {
     const code = server.codeFor(EMAIL)!;
     await save(code, PASSWORD);
     expect(await screen.findByText('A nova senha precisa ser diferente da atual.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Abrir menu' })).toBeNull();
     await save(code, NEW_PASSWORD);
-    expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+    await atHome();
   });
 
   it('ao reabrir o app antes de salvar a senha, continua no login', async () => {
@@ -236,9 +272,9 @@ describe('recuperar a senha', () => {
       resume();
       await jest.advanceTimersByTimeAsync(1000);
     });
-    expect(screen.queryByRole('button', { name: 'Sair' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Abrir menu' })).toBeNull();
     await signIn(PASSWORD);
-    expect(await screen.findByRole('button', { name: 'Sair' })).toBeTruthy();
+    await atHome();
   });
 
   it('desistir depois do código volta ao login sem entrar', async () => {
