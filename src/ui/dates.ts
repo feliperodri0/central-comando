@@ -37,3 +37,15 @@ export function greeting(date: Date): string {
   if (hour >= 5 && hour < 12) return 'Bom dia';
   return hour >= 12 && hour < 18 ? 'Boa tarde' : 'Boa noite';
 }
+
+/** Months are written as `YYYY-MM`. */
+export function shiftMonth(month: string, offset: number): string {
+  const [year, number] = month.split('-').map(Number);
+  return toDateKey(new Date(year, number - 1 + offset, 1)).slice(0, 7);
+}
+
+export function formatMonth(month: string): string {
+  const [year, number] = month.split('-');
+  const name = MONTHS[Number(number) - 1];
+  return `${name[0].toUpperCase()}${name.slice(1)} de ${year}`;
+}

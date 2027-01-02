@@ -10,7 +10,7 @@ function setup() {
   const db = openTestDatabase();
   const server = createFakeRemote(() => time);
   const sync = createSync({ db, remote: server.remote, now: () => (time += 1000) });
-  const organizer = createOrganizer({ db, sync, newId: () => `id-${++sequence}` });
+  const organizer = createOrganizer({ db, sync, newId: () => `id-${++sequence}`, today: () => '2027-01-10' });
   const must = (result: ReturnType<typeof organizer.saveTopic>) => {
     if (!result.ok) throw new Error(result.message);
     return result.id;
@@ -131,6 +131,8 @@ describe('itens de uma lista', () => {
       dueTime: '09:00',
       done: true,
       postStatus: null,
+      amountCents: null,
+      flow: null,
     });
   });
 });
@@ -192,6 +194,57 @@ it('itens de outros tipos de página não têm situação', () => {
   expect(organizer.item(id)?.postStatus).toBeNull();
 });
 
+describe('finanças', () => {
+  function finances() {
+    const context = setup();
+    const topicId = context.must(context.organizer.saveTopic({ name: 'Finanças' }));
+    const pageId = context.must(context.organizer.savePage({ topicId, name: 'Contas', type: 'financas' }));
+    const add = (title: string, dueDate: string, flow: 'entrada' | 'saida', amountCents: number) =>
+      context.must(context.organizer.saveItem({ pageId, ...ITEM, title, dueDate, flow, amountCents }));
+    return { ...context, topicId, pageId, add };
+  }
+
+  it('soma entradas, saídas e saldo só do mês pedido', () => {
+    const { organizer, pageId, add } = finances();
+    add('Salário', '2027-01-05', 'entrada', 300000);
+    add('Mercado', '2027-01-31', 'saida', 45090);
+    add('Luz', '2027-01-01', 'saida', 9910);
+    add('Aluguel', '2027-02-01', 'saida', 100000);
+    add('Presente', '2026-12-31', 'saida', 5000);
+    const january = organizer.month(pageId, '2027-01');
+    expect(january).toMatchObject({ income: 300000, expense: 55000, balance: 245000 });
+    expect(january.entries.map((entry) => entry.title)).toEqual(['Luz', 'Salário', 'Mercado']);
+    expect(organizer.month(pageId, '2027-02').balance).toBe(-100000);
+    expect(organizer.month(pageId, '2027-03')).toEqual({ income: 0, expense: 0, balance: 0, entries: [] });
+  });
+
+  it('exigem valor e data', () => {
+    const { organizer, pageId } = finances();
+    const entry = { pageId, ...ITEM, dueDate: '2027-01-05', flow: 'saida', amountCents: 100 } as const;
+    expect(organizer.saveItem({ ...entry, dueDate: null })).toEqual({ ok: false, message: 'Escolha a data do lançamento.' });
+    expect(organizer.saveItem({ ...entry, amountCents: null })).toEqual({
+      ok: false,
+      message: 'Informe um valor, como 45,90.',
+    });
+    expect(organizer.items(pageId)).toEqual([]);
+  });
+
+  it('o início mostra o saldo do mês atual, mesmo se o tópico tiver listas', () => {
+    const { organizer, topicId, add, must } = finances();
+    must(organizer.savePage({ topicId, name: 'Pagar', type: 'lista' }));
+    add('Salário', '2027-01-05', 'entrada', 300000);
+    add('Antigo', '2026-12-05', 'entrada', 999);
+    expect(organizer.summaries()[0]).toMatchObject({ stat: 'R$ 3.000,00', caption: 'saldo do mês' });
+  });
+
+  it('o valor só existe em lançamentos', () => {
+    const { organizer, topicId, must } = finances();
+    const pageId = must(organizer.savePage({ topicId, name: 'Pagar', type: 'lista' }));
+    const id = must(organizer.saveItem({ pageId, ...ITEM, flow: 'saida', amountCents: 100 }));
+    expect(organizer.item(id)).toMatchObject({ flow: null, amountCents: null });
+  });
+});
+
 describe('algo excluído enquanto o formulário estava aberto', () => {
   function removed() {
     const context = setup();
@@ -230,4 +283,18 @@ it('excluir algo que não existe não põe nada na fila', () => {
   organizer.deletePage('nada');
   organizer.deleteTopic('nada');
   expect(sync.status().pending).toBe(0);
+});
+
+it('um tópico com tipos misturados resume listas antes de posts, e posts antes de anotações', () => {
+  const { organizer, must } = setup();
+  const topicId = must(organizer.saveTopic({ name: 'Casa' }));
+  const caption = () => organizer.summaries()[0].caption;
+  must(organizer.savePage({ topicId, name: 'Ideias', type: 'notas' }));
+  expect(caption()).toBe('anotações');
+  must(organizer.savePage({ topicId, name: 'Fotos', type: 'posts' }));
+  expect(caption()).toBe('posts a publicar');
+  must(organizer.savePage({ topicId, name: 'Mercado', type: 'lista' }));
+  expect(caption()).toBe('tarefas feitas');
+  must(organizer.savePage({ topicId, name: 'Contas', type: 'financas' }));
+  expect(caption()).toBe('saldo do mês');
 });

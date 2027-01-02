@@ -7,6 +7,7 @@ import { SESSION_KEY } from '@/lib/supabase';
 import { createFakeAuthServer } from '@/testing/fakeAuthServer';
 import { fakeDevice, resetFakeDevice } from '@/testing/fakeDevice';
 import { validSession } from '@/testing/savedSession';
+import { formatMonth, shiftMonth, toDateKey } from '@/ui/dates';
 
 const AT = '2027-01-01T00:00:00Z';
 const button = (name: string | RegExp) => screen.findByRole('button', { name });
@@ -134,6 +135,34 @@ it('muda a situação de um post', async () => {
   await press('Salvar');
   expect(await screen.findByText('Publicado')).toBeTruthy();
   expect(screen.getByText('0 por publicar')).toBeTruthy();
+});
+
+it('lança uma saída, mostra o saldo do mês e navega entre meses', async () => {
+  const today = toDateKey(new Date());
+  const month = today.slice(0, 7);
+  fakeDevice.server.edit('pages', { id: 'p2', topic_id: 't1', name: 'Contas', type: 'financas', position: 1, edited_at: AT });
+  fakeDevice.server.edit('items', {
+    id: 'i2', page_id: 'p2', title: 'Salário', due_date: today, amount_cents: 100000, flow: 'entrada', edited_at: AT,
+  });
+  await openApp();
+  await press('Abrir menu');
+  await press('Contas');
+  await press('Adicionar item');
+  await screen.findByText('Novo lançamento');
+  await type('Título', 'Mercado');
+  await press('Salvar');
+  expect(await screen.findByText('Informe um valor, como 45,90.')).toBeTruthy();
+  await type('Valor', '45,90');
+  await press('Salvar');
+  expect(await screen.findByText('- R$ 45,90')).toBeTruthy();
+  expect(screen.getByText('Saldo: R$ 954,10')).toBeTruthy();
+  await press('Mês anterior');
+  expect(await screen.findByText(formatMonth(shiftMonth(month, -1)))).toBeTruthy();
+  expect(screen.getByText('Saldo: R$ 0,00')).toBeTruthy();
+  await press('Próximo mês');
+  expect(await screen.findByText('Mercado')).toBeTruthy();
+  await press('Editar Mercado');
+  expect((await screen.findByLabelText('Valor')).props.value).toBe('45,90');
 });
 
 it('excluir pelo menu o tópico da página aberta volta ao início, sem repeti-lo', async () => {

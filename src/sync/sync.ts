@@ -44,7 +44,7 @@ export function createSync({ db, remote, now = Date.now }: Options): Sync {
   let again = false;
   let generation = 0;
   let roundGeneration = 0;
-  /** Divides the size of each request after a failure, so a slow network can still finish one in time. */
+  /** Divides the size of each request after a timeout, so a slow network can still finish one in time. */
   let shrink = 1;
 
   /** Waits for the server, and stops the sync if it was told to meanwhile. */
@@ -208,7 +208,7 @@ export function createSync({ db, remote, now = Date.now }: Options): Sync {
       } catch (error) {
         if (!(error instanceof RemoteError || error instanceof Stopped)) console.error('Sync failed', error);
         state = error instanceof Stopped ? 'idle' : 'offline';
-        if (state === 'offline') shrink = Math.min(shrink * 2, PUSH_SIZE);
+        if (error instanceof RemoteError && error.kind === 'timeout') shrink = Math.min(shrink * 2, PUSH_SIZE);
       }
       // Asked again meanwhile: an edit was made, or the network came back during a failure.
     } while (again);

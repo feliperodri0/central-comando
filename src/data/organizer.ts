@@ -2,7 +2,10 @@ import type { Database } from '@/sync/database';
 import type { Item, Page, Topic } from '@/sync/schema';
 import type { Change, Sync } from '@/sync/sync';
 
+import { formatMoney } from './money';
+
 export type PageType = Page['type'];
+export type Flow = NonNullable<Item['flow']>;
 export type PostStatus = NonNullable<Item['post_status']>;
 export type Saved = { ok: true; id: string } | { ok: false; message: string };
 
@@ -20,7 +23,11 @@ export type ItemView = {
   done: boolean;
   /** Only posts have one. */
   postStatus: PostStatus | null;
+  /** Only finance entries have a value and a flow. */
+  amountCents: number | null;
+  flow: Flow | null;
 };
+export type Month = { income: number; expense: number; balance: number; entries: ItemView[] };
 export type Todo = ItemView & { pageName: string };
 export type Summary = { id: string; name: string; stat: string; caption: string; firstPageId: string | null };
 
@@ -35,6 +42,9 @@ export type ItemInput = {
   dueTime: string | null;
   /** Ignored outside posts. A new post without one starts as an idea. */
   postStatus?: PostStatus;
+  /** Required in finances and ignored elsewhere. */
+  amountCents?: number | null;
+  flow?: Flow;
 };
 
 const NAME_LIMIT = 80;
@@ -44,7 +54,9 @@ const TODO_LIMIT = 5;
 
 const ITEM_COLUMNS = `i.id, i.page_id as pageId, i.title, i.detail, i.due_date as dueDate,
   substr(i.due_time, 1, 5) as dueTime, i.done,
-  case when p.type = 'posts' then coalesce(i.post_status, 'ideia') end as postStatus`;
+  case when p.type = 'posts' then coalesce(i.post_status, 'ideia') end as postStatus,
+  case when p.type = 'financas' then i.amount_cents end as amountCents,
+  case when p.type = 'financas' then i.flow end as flow`;
 const ITEM_ORDER = `i.due_date is null, i.due_date, i.due_time is null, i.due_time, i.title collate nocase, i.id`;
 
 const refuse = (message: string): Saved => ({ ok: false, message });
@@ -54,10 +66,10 @@ const checkLabel = (label: string, limit: number): string | null => {
   return label.length > limit ? `Use até ${limit} caracteres no nome.` : null;
 };
 
-type Options = { db: Database; sync: Pick<Sync, 'write'>; newId: () => string };
+type Options = { db: Database; sync: Pick<Sync, 'write'>; newId: () => string; today: () => string };
 
 /** Everything the screens read and change. Reads only see what was not deleted. */
-export function createOrganizer({ db, sync, newId }: Options) {
+export function createOrganizer({ db, sync, newId, today }: Options) {
   const nextPosition = (table: 'topics' | 'pages') =>
     db.all<{ next: number }>(`select coalesce(max(position), -1) + 1 as next from ${table}`)[0].next;
 
@@ -121,8 +133,24 @@ export function createOrganizer({ db, sync, newId }: Options) {
       [topicId, type],
     )[0];
 
+  const totals = (where: string, id: string, month: string): Omit<Month, 'entries'> => {
+    const [{ income, expense }] = db.all<{ income: number; expense: number }>(
+      `select coalesce(sum(case when i.flow = 'entrada' then i.amount_cents end), 0) as income,
+              coalesce(sum(case when i.flow = 'saida' then i.amount_cents end), 0) as expense
+       from items i join pages p on p.id = i.page_id
+       where i.deleted_at is null and p.deleted_at is null and p.type = 'financas'
+         and ${where} = ? and substr(i.due_date, 1, 7) = ?`,
+      [id, month],
+    );
+    return { income, expense, balance: income - expense };
+  };
+
   const summaryOf = (topic: TopicView): Pick<Summary, 'stat' | 'caption'> => {
     if (topic.pages.length === 0) return { stat: '0', caption: 'páginas' };
+    if (topic.pages.some((candidate) => candidate.type === 'financas')) {
+      const { balance } = totals('p.topic_id', topic.id, today().slice(0, 7));
+      return { stat: formatMoney(balance), caption: 'saldo do mês' };
+    }
     if (topic.pages.some((candidate) => candidate.type === 'lista')) {
       const { total, matching } = count(topic.id, 'lista', 'i.done');
       return { stat: `${matching} de ${total}`, caption: 'tarefas feitas' };
@@ -141,6 +169,11 @@ export function createOrganizer({ db, sync, newId }: Options) {
     topic,
     items: (pageId: string): ItemView[] => itemRows('i.page_id = ?', [pageId]).map(withoutPageName),
     item,
+    /** One month of a finance page. `month` is `YYYY-MM`. */
+    month: (pageId: string, month: string): Month => ({
+      ...totals('p.id', pageId, month),
+      entries: itemRows('i.page_id = ? and substr(i.due_date, 1, 7) = ?', [pageId, month]).map(withoutPageName),
+    }),
     hasItems: (pageId: string) => itemIds(pageId).length > 0,
     todos: (): Todo[] => itemRows("p.type = 'lista' and i.done = 0", [], `limit ${TODO_LIMIT}`),
     summaries: (): Summary[] =>
@@ -177,7 +210,7 @@ export function createOrganizer({ db, sync, newId }: Options) {
       return { ok: true, id: saved };
     },
 
-    saveItem: ({ id, pageId, title, detail, dueDate, dueTime, postStatus }: ItemInput): Saved => {
+    saveItem: ({ id, pageId, title, detail, dueDate, dueTime, postStatus, amountCents, flow }: ItemInput): Saved => {
       if (!page(pageId)) return refuse('Esta página foi excluída.');
       if (id && !item(id)) return refuse('Este item foi excluído.');
       const label = title.trim();
@@ -185,15 +218,20 @@ export function createOrganizer({ db, sync, newId }: Options) {
       if (problem) return refuse(problem);
       if (detail.length > DETAIL_LIMIT) return refuse('Os detalhes ficaram longos demais.');
       if (dueTime && !dueDate) return refuse('Escolha uma data para usar o horário.');
+      const type = page(pageId)?.type;
+      const isFinance = type === 'financas';
+      if (isFinance && amountCents == null) return refuse('Informe um valor, como 45,90.');
+      if (isFinance && !dueDate) return refuse('Escolha a data do lançamento.');
       const saved = id ?? newId();
-      const isPost = page(pageId)?.type === 'posts';
       const values = {
         page_id: pageId,
         title: label,
         detail: detail.trim(),
         due_date: dueDate,
         due_time: dueTime,
-        post_status: isPost ? (postStatus ?? (id ? item(id)?.postStatus : null) ?? 'ideia') : null,
+        post_status: type === 'posts' ? (postStatus ?? (id ? item(id)?.postStatus : null) ?? 'ideia') : null,
+        amount_cents: isFinance ? (amountCents ?? null) : null,
+        flow: isFinance ? (flow ?? 'saida') : null,
       };
       sync.write([{ table: 'items', id: saved, values }]);
       return { ok: true, id: saved };

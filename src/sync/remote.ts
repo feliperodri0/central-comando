@@ -4,10 +4,10 @@ export type RemoteRow = { id: string; edited_at: string; deleted_at: string | nu
 export type PulledRow = RemoteRow & { server_updated_at: string };
 export type Position = { server_updated_at: string; id: string };
 
-/** `unavailable` can work later without changes; `rejected` needs the person to change the data. */
+/** `unavailable` and `timeout` can work later without changes; `rejected` needs the person to change the data. */
 export class RemoteError extends Error {
   constructor(
-    readonly kind: 'unavailable' | 'rejected',
+    readonly kind: 'unavailable' | 'timeout' | 'rejected',
     message: string,
   ) {
     super(message);

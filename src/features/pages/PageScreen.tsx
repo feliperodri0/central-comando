@@ -4,20 +4,22 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useOrganizer } from '@/data/OrganizerProvider';
+import { formatMoney } from '@/data/money';
 import type { ItemView, PageType } from '@/data/organizer';
 import { useTheme } from '@/theme/useTheme';
 import { AppText } from '@/ui/AppText';
 import { Button } from '@/ui/Button';
 import { Checkbox } from '@/ui/Checkbox';
-import { formatDue } from '@/ui/dates';
+import { formatDue, toDateKey } from '@/ui/dates';
 import { Header } from '@/ui/Header';
 import { IconButton } from '@/ui/IconButton';
 import { SyncNotice } from '@/ui/SyncNotice';
 
+import { MonthSummary } from './MonthSummary';
 import { POST_STATUSES } from './postStatuses';
 
 export function PageScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, mes } = useLocalSearchParams<{ id: string; mes?: string }>();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -33,9 +35,12 @@ export function PageScreen() {
   );
   if (!page) return null;
 
-  const items = organizer.items(id);
+  const month = mes ?? toDateKey(new Date()).slice(0, 7);
+  const totals = page.type === 'financas' ? organizer.month(id, month) : null;
+  const items = totals?.entries ?? organizer.items(id);
   const isList = page.type === 'lista';
-  const addItem = () => router.push({ pathname: '/editar/item', params: { pagina: id } });
+  const addItem = () =>
+    router.push({ pathname: '/editar/item', params: totals ? { pagina: id, mes: month } : { pagina: id } });
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background }]}>
@@ -61,17 +66,20 @@ export function PageScreen() {
                 />
               </View>
               <AppText weight="light" style={{ color: colors.onHero }}>
-                {summarize(page.type, items)}
+                {totals ? `Saldo: ${formatMoney(totals.balance)}` : summarize(page.type, items)}
               </AppText>
             </View>
             <View style={styles.side}>
               <SyncNotice />
+              {totals ? (
+                <MonthSummary month={month} totals={totals} onChange={(mes) => router.setParams({ mes })} />
+              ) : null}
             </View>
           </View>
         }
         ListEmptyComponent={
           <AppText style={[styles.empty, { color: colors.muted }]}>
-            Nada aqui ainda. Comece adicionando o primeiro item.
+            {totals ? 'Nenhum lançamento neste mês.' : 'Nada aqui ainda. Comece adicionando o primeiro item.'}
           </AppText>
         }
         ListFooterComponent={
@@ -127,6 +135,11 @@ function Row({ item, checkable, onToggle, onEdit }: RowProps) {
           </View>
         ) : null}
       </View>
+      {item.amountCents !== null ? (
+        <AppText style={{ color: item.flow === 'entrada' ? colors.positive : colors.negative }}>
+          {`${item.flow === 'entrada' ? '+' : '-'} ${formatMoney(item.amountCents)}`}
+        </AppText>
+      ) : null}
       <IconButton icon="edit" label={`Editar ${item.title}`} color={colors.accent} onPress={onEdit} />
     </View>
   );
@@ -139,7 +152,7 @@ const styles = StyleSheet.create({
   topic: { fontSize: 12, letterSpacing: 3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontSize: 30, flexShrink: 1 },
-  side: { paddingHorizontal: 16 },
+  side: { paddingHorizontal: 16, gap: 16 },
   empty: { textAlign: 'center', paddingHorizontal: 24 },
   footer: { padding: 16 },
   gap: { height: 10 },

@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { openDeviceDatabase } from '@/sync/deviceDatabase';
 import { createSupabaseRemote } from '@/sync/supabaseRemote';
 import { createSync, type Status, type Sync } from '@/sync/sync';
+import { toDateKey } from '@/ui/dates';
 
 import { createOrganizer, type Organizer } from './organizer';
 
@@ -27,7 +28,7 @@ function open(accountId: string) {
     sync.write(changes);
     sync.syncNow();
   };
-  return { organizer: createOrganizer({ db, sync: { write }, newId: randomUUID }), sync };
+  return { organizer: createOrganizer({ db, sync: { write }, newId: randomUUID, today: () => toDateKey(new Date()) }), sync };
 }
 
 /** Opens the data of one account. Give it a `key` with the account so it never outlives a change of account. */
