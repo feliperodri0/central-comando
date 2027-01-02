@@ -1,0 +1,158 @@
+import { createFakeRemote } from '@/testing/fakeRemote';
+import { openTestDatabase } from '@/testing/memoryDatabase';
+import { createSync } from '@/sync/sync';
+
+import { createOrganizer } from './organizer';
+
+function setup() {
+  let time = Date.parse('2027-01-10T12:00:00Z');
+  let sequence = 0;
+  const db = openTestDatabase();
+  const server = createFakeRemote(() => time);
+  const sync = createSync({ db, remote: server.remote, now: () => (time += 1000) });
+  const organizer = createOrganizer({ db, sync, newId: () => `id-${++sequence}` });
+  const must = (result: ReturnType<typeof organizer.saveTopic>) => {
+    if (!result.ok) throw new Error(result.message);
+    return result.id;
+  };
+  return { organizer, sync, server, must };
+}
+
+const ITEM = { title: 'Café', detail: '', dueDate: null, dueTime: null };
+
+describe('tópicos e páginas', () => {
+  it('aparecem na ordem em que foram criados', () => {
+    const { organizer, must } = setup();
+    const casa = must(organizer.saveTopic({ name: ' Casa ' }));
+    must(organizer.saveTopic({ name: 'Aulas' }));
+    must(organizer.savePage({ topicId: casa, name: 'Mercado', type: 'lista' }));
+    must(organizer.savePage({ topicId: casa, name: 'Ideias', type: 'notas' }));
+    expect(organizer.topics().map((topic) => [topic.name, topic.pages.map((page) => page.name)])).toEqual([
+      ['Casa', ['Mercado', 'Ideias']],
+      ['Aulas', []],
+    ]);
+  });
+
+  it('exigem um nome, com limite de tamanho', () => {
+    const { organizer } = setup();
+    expect(organizer.saveTopic({ name: '  ' })).toEqual({ ok: false, message: 'Dê um nome antes de salvar.' });
+    expect(organizer.saveTopic({ name: 'a'.repeat(81) })).toEqual({ ok: false, message: 'Use até 80 caracteres no nome.' });
+    expect(organizer.topics()).toEqual([]);
+  });
+
+  it('podem ser renomeados sem mudar de lugar', () => {
+    const { organizer, must } = setup();
+    const first = must(organizer.saveTopic({ name: 'Casa' }));
+    must(organizer.saveTopic({ name: 'Aulas' }));
+    must(organizer.saveTopic({ id: first, name: 'Lar' }));
+    expect(organizer.topics().map((topic) => topic.name)).toEqual(['Lar', 'Aulas']);
+  });
+
+  it('o tipo da página só muda enquanto ela não tem itens', () => {
+    const { organizer, must } = setup();
+    const topicId = must(organizer.saveTopic({ name: 'Casa' }));
+    const id = must(organizer.savePage({ topicId, name: 'Mercado', type: 'lista' }));
+    must(organizer.savePage({ id, topicId, name: 'Mercado', type: 'notas' }));
+    must(organizer.savePage({ id, topicId, name: 'Mercado', type: 'lista' }));
+    const item = must(organizer.saveItem({ pageId: id, ...ITEM }));
+    expect(organizer.savePage({ id, topicId, name: 'Mercado', type: 'notas' })).toEqual({
+      ok: false,
+      message: 'O tipo só pode mudar enquanto a página não tem itens.',
+    });
+    must(organizer.savePage({ id, topicId, name: 'Compras', type: 'lista' }));
+    organizer.deleteItem(item);
+    must(organizer.savePage({ id, topicId, name: 'Compras', type: 'notas' }));
+    expect(organizer.page(id)).toMatchObject({ name: 'Compras', type: 'notas', topicName: 'Casa' });
+  });
+
+  it('excluir um tópico exclui as páginas e os itens também no servidor', async () => {
+    const { organizer, sync, server, must } = setup();
+    const topicId = must(organizer.saveTopic({ name: 'Casa' }));
+    const pageId = must(organizer.savePage({ topicId, name: 'Mercado', type: 'lista' }));
+    const itemId = must(organizer.saveItem({ pageId, ...ITEM }));
+    await sync.syncNow();
+    organizer.deleteTopic(topicId);
+    await sync.syncNow();
+    expect(organizer.topics()).toEqual([]);
+    expect(organizer.page(pageId)).toBeNull();
+    expect([
+      server.row('topics', topicId)?.deleted_at,
+      server.row('pages', pageId)?.deleted_at,
+      server.row('items', itemId)?.deleted_at,
+    ]).toEqual([expect.any(String), expect.any(String), expect.any(String)]);
+  });
+});
+
+describe('itens de uma lista', () => {
+  function list() {
+    const context = setup();
+    const topicId = context.must(context.organizer.saveTopic({ name: 'Casa' }));
+    const pageId = context.must(context.organizer.savePage({ topicId, name: 'Mercado', type: 'lista' }));
+    return { ...context, topicId, pageId };
+  }
+
+  it('ficam em ordem de data e hora, com os sem data no fim', () => {
+    const { organizer, pageId, must } = list();
+    must(organizer.saveItem({ pageId, ...ITEM, title: 'Sem data' }));
+    must(organizer.saveItem({ pageId, ...ITEM, title: 'Dia 12', dueDate: '2027-01-12' }));
+    must(organizer.saveItem({ pageId, ...ITEM, title: 'Dia 11 à noite', dueDate: '2027-01-11', dueTime: '20:00' }));
+    must(organizer.saveItem({ pageId, ...ITEM, title: 'Dia 11 cedo', dueDate: '2027-01-11', dueTime: '07:00' }));
+    expect(organizer.items(pageId).map((item) => item.title)).toEqual([
+      'Dia 11 cedo',
+      'Dia 11 à noite',
+      'Dia 12',
+      'Sem data',
+    ]);
+  });
+
+  it('exigem título, e horário exige data', () => {
+    const { organizer, pageId } = list();
+    expect(organizer.saveItem({ pageId, ...ITEM, title: '' })).toMatchObject({ ok: false });
+    expect(organizer.saveItem({ pageId, ...ITEM, dueTime: '10:00' })).toEqual({
+      ok: false,
+      message: 'Escolha uma data para usar o horário.',
+    });
+    expect(organizer.saveItem({ pageId, ...ITEM, title: 'a'.repeat(201) })).toMatchObject({ ok: false });
+    expect(organizer.saveItem({ pageId, ...ITEM, detail: 'a'.repeat(10_001) })).toMatchObject({ ok: false });
+    expect(organizer.items(pageId)).toEqual([]);
+  });
+
+  it('marcar como feito vale também depois de editar', () => {
+    const { organizer, pageId, must } = list();
+    const id = must(organizer.saveItem({ pageId, ...ITEM }));
+    organizer.setDone(id, true);
+    must(organizer.saveItem({ id, pageId, ...ITEM, title: 'Café em grão', dueDate: '2027-01-11', dueTime: '09:00' }));
+    expect(organizer.item(id)).toEqual({
+      id,
+      pageId,
+      title: 'Café em grão',
+      detail: '',
+      dueDate: '2027-01-11',
+      dueTime: '09:00',
+      done: true,
+    });
+  });
+});
+
+describe('início', () => {
+  it('resume cada tópico e mostra as próximas tarefas', () => {
+    const { organizer, must } = setup();
+    const casa = must(organizer.saveTopic({ name: 'Casa' }));
+    const notas = must(organizer.saveTopic({ name: 'Notas' }));
+    must(organizer.saveTopic({ name: 'Vazio' }));
+    const pageId = must(organizer.savePage({ topicId: casa, name: 'Mercado', type: 'lista' }));
+    const notesId = must(organizer.savePage({ topicId: notas, name: 'Ideias', type: 'notas' }));
+    must(organizer.saveItem({ pageId: notesId, ...ITEM, title: 'Uma ideia' }));
+    organizer.setDone(must(organizer.saveItem({ pageId, ...ITEM, title: 'Feito' })), true);
+    for (const day of [6, 5, 4, 3, 2, 1]) {
+      must(organizer.saveItem({ pageId, ...ITEM, title: `Dia ${day}`, dueDate: `2027-02-0${day}` }));
+    }
+    expect(organizer.summaries().map(({ name, stat, caption, firstPageId }) => [name, stat, caption, firstPageId])).toEqual([
+      ['Casa', '1 de 7', 'tarefas feitas', pageId],
+      ['Notas', '1', 'anotação', notesId],
+      ['Vazio', '0', 'páginas', null],
+    ]);
+    expect(organizer.todos().map((todo) => todo.title)).toEqual(['Dia 1', 'Dia 2', 'Dia 3', 'Dia 4', 'Dia 5']);
+    expect(organizer.todos()[0].pageName).toBe('Mercado');
+  });
+});

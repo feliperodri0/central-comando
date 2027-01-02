@@ -25,7 +25,9 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-asset"
+      "expo-asset",
+      "expo-sqlite",
+      "@react-native-community/datetimepicker"
     ],
     "scheme": "centralcomando"
   }
