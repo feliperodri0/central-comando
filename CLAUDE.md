@@ -89,6 +89,7 @@ Lembretes, categorias e dados compartilhados.
 - O app abre com a conta salva no aparelho, sem consultar a rede. `supabase.auth.getSession()` não serve para isso: sem internet e com o acesso vencido, ele demora e devolve vazio.
 - Toda gravação local passa por `write` de `src/sync`. Dados novos vindos da tela usam `useOrganizer()`, que também atualiza a tela quando algo muda.
 - O acesso ao SQLite é pela interface `Database`, para os testes usarem o SQLite do Node.
+- Cada conversa com o servidor de dados tem limite de 30 segundos, porque o React Native não impõe nenhum e uma conexão morta travaria a sincronização.
 - Cada edição grava o dado e a entrada da fila na mesma transação.
 - Excluir é marcar `deleted_at`, também nos filhos.
 - Toda tabela do schema `public` tem RLS por `auth.uid()` e teste pgTAP de isolamento entre contas. O schema `private` não é acessível aos papéis da API.

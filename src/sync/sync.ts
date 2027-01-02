@@ -16,6 +16,8 @@ export type Sync = {
   status(): Status;
   /** Erases the data on this device, including what is still queued. Ignores a sync already running. */
   clear(): void;
+  /** Drops a sync already running and keeps the data and the queue. A later `syncNow` starts over. */
+  stop(): void;
   /** Called after any change to the data or to the status. */
   subscribe(listener: () => void): () => void;
 };
@@ -30,7 +32,7 @@ const OVERLAP_MS = 60_000;
 const toSqlite = (value: Value | boolean | undefined): Value =>
   typeof value === 'boolean' ? Number(value) : (value ?? null);
 
-class Cleared extends Error {}
+class Stopped extends Error {}
 
 export function createSync({ db, remote, now = Date.now }: Options): Sync {
   db.exec(SCHEMA);
@@ -42,11 +44,11 @@ export function createSync({ db, remote, now = Date.now }: Options): Sync {
   let again = false;
   let generation = 0;
 
-  /** Waits for the server, and stops the sync if the data was cleared meanwhile. */
+  /** Waits for the server, and stops the sync if it was told to meanwhile. */
   const reply = async <T>(request: Promise<T>): Promise<T> => {
     const started = generation;
     const result = await request;
-    if (started !== generation) throw new Cleared();
+    if (started !== generation) throw new Stopped();
     return result;
   };
 
@@ -188,23 +190,30 @@ export function createSync({ db, remote, now = Date.now }: Options): Sync {
   const run = async () => {
     state = 'syncing';
     changed();
-    try {
-      do {
-        again = false;
+    do {
+      again = false;
+      state = 'syncing';
+      try {
         await round();
-      } while (again);
-      state = 'idle';
-    } catch (error) {
-      if (!(error instanceof RemoteError || error instanceof Cleared)) console.error('Sync failed', error);
-      state = error instanceof Cleared ? 'idle' : 'offline';
-    } finally {
-      running = null;
-      changed();
-    }
+        state = 'idle';
+      } catch (error) {
+        if (!(error instanceof RemoteError || error instanceof Stopped)) console.error('Sync failed', error);
+        state = error instanceof Stopped ? 'idle' : 'offline';
+      }
+      // Asked again meanwhile: an edit was made, or the network came back during a failure.
+    } while (again);
+    running = null;
+    changed();
+  };
+
+  const stop = () => {
+    generation += 1;
+    again = false;
   };
 
   return {
     write,
+    stop,
     syncNow: () => {
       if (running) {
         again = true;
@@ -226,7 +235,7 @@ export function createSync({ db, remote, now = Date.now }: Options): Sync {
       return snapshot;
     },
     clear: () => {
-      generation += 1;
+      stop();
       db.transaction(() => {
         for (const table of [...TABLES, 'outbox', 'cursors']) db.run(`delete from ${table}`);
       });

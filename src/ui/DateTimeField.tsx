@@ -1,5 +1,5 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/theme/useTheme';
@@ -7,6 +7,12 @@ import { useTheme } from '@/theme/useTheme';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { formatDay, fromKeys, toDateKey, toTimeKey } from './dates';
+
+/**
+ * Android opens the dialog again whenever its props change, which would undo a choice in progress.
+ * It is closed after each use, so the props it was opened with are enough.
+ */
+const FrozenPicker = memo(DateTimePicker, () => true);
 
 type Props = {
   mode: 'date' | 'time';
@@ -39,7 +45,7 @@ export function DateTimeField({ mode, label, value, onChange, required = false }
         ) : null}
       </View>
       {open ? (
-        <DateTimePicker
+        <FrozenPicker
           testID={`picker-${mode}`}
           mode={mode}
           value={selected}
