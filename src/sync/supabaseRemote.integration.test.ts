@@ -25,7 +25,7 @@ async function signedInClient(email: string, password: string) {
 async function createAccount() {
   const email = `sync-${randomUUID()}@example.com`;
   const client = createClient(URL, key!, { auth: { persistSession: false }, global: { fetch: nodeFetch } });
-  await client.auth.signUp({ email, password: 'senha-de-teste' });
+  await client.auth.signUp({ email, password: 'Senha-de-teste-1' });
   for (let attempt = 0; attempt < 20; attempt++) {
     const found = await (await nodeFetch(`${MAIL}/search?query=${encodeURIComponent(`to:${email}`)}`)).json();
     if (found.messages?.length) {
@@ -45,7 +45,7 @@ async function createAccount() {
     const email = await createAccount();
     const device = async () => {
       const db = openTestDatabase();
-      const client = await signedInClient(email, 'senha-de-teste');
+      const client = await signedInClient(email, 'Senha-de-teste-1');
       return { db, sync: createSync({ db, remote: createSupabaseRemote(client, async () => true) }) };
     };
     const a = await device();
